@@ -64,34 +64,27 @@
 - 30분에 배터리가 몇 퍼센트 빠지는가
 - 발열로 손이 뜨거운가
 
-## AAB 만들기
+## AAB (2026-12-14 로컬 빌드 완료)
 
-이 환경에는 안드로이드 SDK가 없다(구글 배포 서버가 차단). 직접 빌드해야 한다.
-가장 빠른 길은 PWABuilder다. 로컬에 SDK를 깔 필요가 없다.
+- bubblewrap core로 TWA 프로젝트 생성(저장소 `twa/`), 이 PC의 JDK 21·SDK 36으로 빌드
+- 패키지 이름 `io.github.cjsdudwls1.runaway` (한 번 올리면 못 바꾼다), 버전 1.0.0(코드 1), minSdk 24, targetSdk 36
+- 산출물(저장소 밖): `Desktop/RUNA-WAY-audit/play-upload/runaway-1.0.0.aab`(제출용), `runaway-1.0.0.apk`(직접 설치 시험용)
+- 업로드 키: `Desktop/RUNA-WAY-audit/play-signing/runaway-upload.keystore`, 비밀번호는 같은 폴더 `signing-key-info.txt`. 따로 백업할 것
+- 다시 빌드: `twa/app/build.gradle`의 versionCode·versionName 올림 → `cd twa && ./gradlew bundleRelease` → `jarsigner`로 서명
+- 도메인 증명: `https://cjsdudwls1.github.io/.well-known/assetlinks.json` 게시, Google Digital Asset Links API에서 확인됨(업로드 키 지문)
 
-1. https://www.pwabuilder.com 접속
-2. 주소에 `https://cjsdudwls1.github.io/RUNA-WAY/` 입력
-3. Package For Stores → Android → Generate
-4. 받은 zip 안에 `.aab`(플레이 제출용), `.apk`(직접 설치 테스트용), 서명 키가 들어 있다
-5. **서명 키 파일과 비밀번호를 반드시 따로 보관한다.** 잃어버리면 앱 업데이트를 영원히 못 한다
+## Play Console 입력 순서 (12명 테스트 직전까지)
 
-로컬 빌드를 원하면 Bubblewrap을 쓴다.
-
-```
-npm i -g @bubblewrap/cli
-bubblewrap init --manifest https://cjsdudwls1.github.io/RUNA-WAY/manifest.webmanifest
-bubblewrap build
-```
-
-### 주소창 숨기기 (선택)
-
-TWA는 도메인 소유를 증명해야 주소창이 사라진다. 증명 파일은 **도메인 루트**에 있어야 한다.
-지금 앱은 `cjsdudwls1.github.io/RUNA-WAY/` 하위 경로라 루트가 아니다.
-
-- `cjsdudwls1.github.io` 라는 이름의 저장소를 새로 만든다
-- 거기에 `.well-known/assetlinks.json` 을 넣는다
-- 내용의 지문(SHA-256)은 플레이에 AAB를 올린 뒤 Play Console의 앱 서명 키에서 복사한다
-- 이 파일이 없어도 출시는 된다. 앱 상단에 주소창이 보일 뿐이다
+1. 앱 만들기: 이름 '러너웨이: 쫓기는 공포 러닝', 기본 언어 한국어, 앱, 무료
+2. 앱 설정
+   - 개인정보처리방침 URL, 앱 액세스(제한 없음), 광고(없음)
+   - 콘텐츠 등급 설문: 공포 요소 예, 폭력·혈흔·도박·성 아니오
+   - 타겟 연령 14세 이상, 데이터 보안(수집·공유 없음), 건강 앱 선언(활동 및 피트니스)
+   - 카테고리 건강 및 피트니스, 연락처 이메일
+3. 스토어 등록정보: 아래 문구, 아이콘 `docs/app/icon-512.png`, 그래픽 `store/feature-1024x500.png`, 스크린샷 `store/screenshots/` 4장
+4. 테스트 > 비공개 테스트 > 트랙 만들기 → AAB 업로드 → 출시 노트 → 저장
+5. 업로드 뒤 설정 > 앱 무결성 > 앱 서명 키 인증서의 SHA-256을 `assetlinks.json`의 지문 배열에 추가(사용자 사이트 저장소). 안 하면 스토어 설치본에 주소창이 보인다
+6. 여기까지가 준비. 다음은 테스터 12명 이메일(또는 구글 그룹) 등록 → 검토 제출 → 옵트인 링크 배포 → 14일
 
 ## 스토어 등록 정보 (2026-12-14 사람 추격자 기준으로 다시 씀)
 
