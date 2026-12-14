@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")/.."
 # 테스트가 깨지면 배포하지 않는다
-node web/test_game.mjs >/dev/null
+node web/test_game.mjs > "${TMPDIR:-/tmp}/rw_test.log" || { grep FAIL "${TMPDIR:-/tmp}/rw_test.log"; echo "테스트 실패, 배포 중단" >&2; exit 1; }
 node web/build.mjs
 WT=$(mktemp -d)
 git fetch -q origin gh-pages

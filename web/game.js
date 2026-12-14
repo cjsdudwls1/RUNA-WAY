@@ -4,33 +4,40 @@
 // 추격자 한 사람의 움직임 (2026-12-14 개편)
 // - 출발 간격은 페이스와 상관없이 40m. 처음부터 발소리가 들린다
 // - 사이클: 처짐 A초 → 돌진 S초 → 처짐 B초. A, S, 돌진 폭은 사이클마다 무작위라 패턴이 읽히지 않는다
-// - 사이클 평균 속도는 정확히 설정 페이스. 설정 페이스대로 뛰면 매 사이클 약 12~27m까지 쫓기고 40~63m로 물러난다
-// - 돌진 중 내가 설정 속도의 1.15배로 4초 버티면 돌진이 꺾인다(회피). 그 사이클은 추격자가 손해를 본다
+// - 사이클 평균 속도는 정확히 설정 페이스. 설정 페이스대로 뛰면 매 사이클 약 7~25m까지 쫓기고 다시 물러난다
+// - 돌진 2초 전 예고(surgeSoon). 앱이 소리·진동을 낸다
+// - 돌진 중 내가 설정 속도의 1.15배로 5초 버티면 돌진이 꺾인다(회피). 대신 다음 돌진이 빨리 온다
 // - 돌진에서 10m 안까지 왔다가 안 잡히면 아슬아슬
-// - 75m를 3초 넘게 벌리면 따돌림. 추격자가 15초 동안 나를 놓쳤다가 30m 뒤에서 다시 찾아내 곧바로 돌진한다
+// - 75m를 3초 넘게 벌리면 따돌림. 추격자가 15초 동안 나를 놓쳤다가 40m 뒤에서 다시 찾아내 8초 뒤 돌진한다
 // - 잡히면 55m 뒤로 물러나 다시 온다
 // - 60m 밖이면 고무줄처럼 조금 빨라진다. 조금 빠른 주자도 소리 밖으로 사라지지 않는다
-// - 멈췄다고 판정되면(3초) 멈추기 시작한 순간의 자리로 추격자를 되돌린다. 신호등에서 손해가 없다
+// - 걷기·정지(설정 속도의 70% 밑, 최대 초속 1.7m)가 3초면 자동 일시정지. 추격자는 내 걸음만큼만 따라와 거리가 그대로다
+//   느려지기 시작한 순간의 거리로 되돌리고, 다시 뛰기 시작한 3초는 추격자가 나보다 빨리 오지 않는다. 신호등에서 손해가 없다
+// - 첫 돌진은 몸이 풀린 뒤(일반런·빌드업 45~75초). 인터벌 짧은 세트는 출발 간격과 돌진 폭을 세트 길이에 맞춰 줄인다
 const GAME = (() => {
   const C = {
     READY_S: 4,        // 위치를 잡고 출발 전 숨 고르기
     COUNT_S: 3,        // 3, 2, 1
     HEAD_M: 40,        // 출발 간격(m)
     RESPAWN_M: 55,     // 잡힌 뒤 다시 오는 거리(m). 숨 돌릴 틈
-    FOUND_M: 30,       // 따돌린 뒤 다시 찾아냈을 때 거리(m). 곧바로 돌진한다
-    PAUSE_CMS: 100,    // 이보다 느리면 멈춘 것(초속 1m)
+    FOUND_M: 40,       // 따돌린 뒤 다시 찾아냈을 때 거리(m). 8초 뒤 돌진한다
+    QUICK_A_S: 8,      // 다시 찾아낸 뒤·회피 뒤 다음 돌진까지
+    WARM_A_S: [45, 75],// 첫 돌진까지(일반런·빌드업). 몸 풀 시간
+    PAUSE_K: 0.7, PAUSE_MAX_CMS: 170,   // 설정 속도의 70%(최대 초속 1.7m) 밑이면 걷기·정지
+    WALK_CMS: 50,      // 걷기로 치는 도플러 속도. 이보다 느린 이동은 GPS 표류로 보고 버린다
+    GRACE_S: 3,        // 다시 뛰기 시작한 뒤 추격자가 나보다 빨리 오지 않는 시간
     PAUSE_AFTER_S: 3,  // 3초 넘게 멈추면 자동 일시정지. 추격자도 멈춘다. 신호등에서 무리하지 않게
     GATE_ACC_M: 30,    // GPS 정확도가 이보다 나쁘면 판정 동결(추격자도 멈춘다)
     PACE_WIN_S: 15,    // 화면의 내 페이스 = 최근 15초 평균
     SET_SOON_S: 6,     // 인터벌: 회복이 6초 남으면 다음 세트 예고
     REST_SOON_S: 15,   // 인터벌: 회복이 15초 남으면 알림(회복이 25초 이상일 때만)
-    LULL1_S: [8, 24], SURGE_S: [10, 15], LULL2_S: 18, GAIN_M: [30, 40],
+    LULL1_S: [8, 24], SURGE_S: [10, 15], LULL2_S: 18, GAIN_M: [38, 48],
     SURGE_SOON_S: 2,   // 돌진 2초 전 예고(사건만. 앱이 소리를 고른다)
-    SURGE_MAX_MS: 7.0, // 돌진 상한(초속 7m). 상한에 걸리면 돌진 폭을 줄이고 처짐도 그만큼 덜 처져 평균을 지킨다
+    SURGE_MAX_MS: 7.0, SURGE_MAX_K: 1.3, // 돌진 상한 max(초속 7m, 설정 속도 1.3배). 상한에 걸리면 돌진 폭을 줄이고 처짐도 덜 처져 평균을 지킨다
     SLOW_MIN_K: 0.45,  // 처질 때도 설정 속도의 45% 밑으로는 안 느려진다
     RB_M: 60, RB_K: 0.02, RB_MAX: 1.0,       // 고무줄: 60m 밖 1m당 초속 0.02m, 최대 1m/s
     ESCAPE_M: 75, ESCAPE_HOLD_S: 3, LOST_S: 15,
-    DODGE_K: 1.15, DODGE_HOLD_S: 4,
+    DODGE_K: 1.15, DODGE_TOL_MS: 0.03, DODGE_HOLD_S: 5,
     NEAR_M: 10,        // 아슬아슬 기준
     HOT_M: 20,         // 화면 전체가 빨강
   };
@@ -51,7 +58,11 @@ const GAME = (() => {
   const paceAt = (seg, x) => seg.p0 + (seg.p1 - seg.p0) * clamp(x / seg.distM, 0, 1);
   /** 설정 페이스로 완주하는 시간(초). 페이스가 거리에 대해 직선이라 평균 페이스 × 거리 */
   const planTimeS = (seg) => seg.distM / 1000 * (seg.p0 + seg.p1) / 2;
-  const headM = () => C.HEAD_M;
+  /** 세트 길이 배율. 인터벌 짧은 세트(2분 미만)는 출발 간격과 돌진 폭을 줄인다(하한 0.7) */
+  const setK = (p, seg) => p.type === 'interval' ? clamp(seg.distM / 1000 * paceAt(seg, 0) / 120, 0.7, 1) : 1;
+  const headM = (p) => C.HEAD_M * (p ? setK(p, p.sets[0]) : 1);
+  /** 걷기·정지 기준 속도(cm/s) */
+  const pauseCms = (base) => Math.min(C.PAUSE_MAX_CMS, C.PAUSE_K * base * 100);
 
   class Game {
     constructor(p) {
@@ -59,51 +70,61 @@ const GAME = (() => {
       this.dist = null; this.me0 = 0; this.me = 0; this.opp = 0; this.setS = 0; this.v = 0;
       this.caught = 0; this.setCaught = 0; this.results = []; this.spd = []; this.adv = []; this.slow = 0; this.auto = false; this.lost = false;
       this.moving = 0; this.paused = 0; this.done = false; this.quit = false; this.minGap = null; this.surge = false;
-      this.cyc = null; this.snapAt = null; this.farS = 0; this.gone = 0; this.dodgeS = 0;
+      this.cyc = null; this.snapAt = null; this.farS = 0; this.gone = 0; this.dodgeS = 0; this.k = 1; this.grace = 0;
       this.escapes = 0; this.dodges = 0; this.nearMiss = 0; this.surges = 0; this.survived = 0; this.closeCall = null;
     }
     get seg() { return this.p.sets[Math.min(this.si, this.p.sets.length - 1)]; }
     /** 새 사이클. 돌진 폭은 상한에 맞춰 줄이고, 처짐은 그 폭을 A+B초에 나눠 평균을 지킨다 */
-    newCycle(base, quick) {
-      const R = this.R, A = quick ? 3 : Math.round(C.LULL1_S[0] + R() * (C.LULL1_S[1] - C.LULL1_S[0]));
-      const S = Math.round(C.SURGE_S[0] + R() * (C.SURGE_S[1] - C.SURGE_S[0])), B = C.LULL2_S;
-      const want = C.GAIN_M[0] + R() * (C.GAIN_M[1] - C.GAIN_M[0]);
-      const extra = Math.min(want / S, Math.max(0, C.SURGE_MAX_MS - base));
+    newCycle(base, quick, warm) {
+      const R = this.R, pick = (a) => Math.round(a[0] + R() * (a[1] - a[0]));
+      const A = quick ? C.QUICK_A_S : warm ? pick(C.WARM_A_S) : pick(C.LULL1_S);
+      const S = pick(C.SURGE_S), B = C.LULL2_S;
+      const want = (C.GAIN_M[0] + R() * (C.GAIN_M[1] - C.GAIN_M[0])) * this.k;
+      const extra = Math.min(want / S, Math.max(0, Math.max(C.SURGE_MAX_MS, base * C.SURGE_MAX_K) - base));
       const dr = Math.min(extra * S / (A + B), base * (1 - C.SLOW_MIN_K));
       this.cyc = { t: 0, A, S, B, extra: dr * (A + B) / S, dr, min: Infinity, end: false };
     }
     /** 사이클 안 위치 → 단계 */
     stage(c) { return c.t < c.A ? 'lull1' : c.t < c.A + c.S && !c.end ? 'surge' : 'lull2'; }
     /** 첫 위치를 잡았다 */
-    ready() { if (this.phase !== 'wait') return []; this.phase = 'ready'; this.cd = C.READY_S; return [{ type: 'ready', set: 1, sets: this.p.sets.length, headM: C.HEAD_M }]; }
+    ready() { if (this.phase !== 'wait') return []; this.phase = 'ready'; this.cd = C.READY_S; return [{ type: 'ready', set: 1, sets: this.p.sets.length, headM: headM(this.p) }]; }
     startSet(ev) {
       const s = this.seg;
       this.phase = 'run'; this.me0 = this.dist || 0; this.me = 0; this.setS = 0; this.setCaught = 0; this.adv = []; this.surge = false;
-      this.opp = -C.HEAD_M; this.gone = 0; this.farS = 0; this.dodgeS = 0; this.snapAt = null;
-      this.newCycle(1000 / paceAt(s, 0), false);
-      ev.push({ type: 'go', set: this.si + 1, sets: this.p.sets.length, headM: C.HEAD_M });
+      this.k = setK(this.p, s); this.grace = 0;
+      this.opp = -C.HEAD_M * this.k; this.gone = 0; this.farS = 0; this.dodgeS = 0; this.snapAt = null;
+      this.newCycle(1000 / paceAt(s, 0), false, this.si === 0 && this.p.type !== 'interval');
+      ev.push({ type: 'go', set: this.si + 1, sets: this.p.sets.length, headM: C.HEAD_M * this.k });
     }
     /** 다시 뒤에서 온다(잡힌 뒤, 놓친 뒤) */
     respawn(ev, why) {
-      this.opp = this.me - (why === 'back' ? C.FOUND_M : C.RESPAWN_M); this.surge = false; this.farS = 0; this.dodgeS = 0; this.snapAt = null;
+      const g = (why === 'back' ? C.FOUND_M : C.RESPAWN_M) * this.k;
+      this.opp = this.me - g; this.surge = false; this.farS = 0; this.dodgeS = 0; this.snapAt = null;
       this.newCycle(1000 / paceAt(this.seg, Math.max(0, this.opp)), why === 'back');
-      if (why === 'back') ev.push({ type: 'respawn', gap: C.FOUND_M });
+      if (why === 'back') ev.push({ type: 'respawn', gap: g });
     }
     /** 1초에 한 번. row = { distCm, speedCms, accM, ok(위치 수신 중) }, manual = 사용자가 일시정지 버튼을 눌렀다 */
     tick(row, manual) {
       const ev = []; this.t++;
       const d = row.distCm / 100, adv = this.dist === null ? 0 : Math.max(0, d - this.dist); this.dist = d;
-      this.spd.push(row.ok ? row.speedCms : 0); if (this.spd.length > 3) this.spd.shift();
+      const sp = row.ok ? row.speedCms : 0;
+      this.spd.push(sp); if (this.spd.length > 3) this.spd.shift();
       const avg = this.spd.reduce((a, b) => a + b, 0) / this.spd.length;
-      this.slow = avg < C.PAUSE_CMS ? this.slow + 1 : 0;
+      const pc = pauseCms(1000 / paceAt(this.seg, Math.max(0, this.opp)));
+      this.slow = avg < pc ? this.slow + 1 : 0;
       const auto = this.slow >= C.PAUSE_AFTER_S, lost = !row.ok || row.accM > C.GATE_ACC_M, run = this.phase === 'run';
-      if (run && this.slow === 1 && !this.auto) this.snapAt = { opp: this.opp, cyc: { ...this.cyc }, surge: this.surge };   // 멈추기 시작한 순간
+      // 느려지기 시작한 순간(순간 속도 기준)의 거리. 자동 일시정지가 되면 이 거리로 되돌린다
+      if (run && !this.auto && this.gone === 0) {
+        if (sp < pc) { if (!this.snapAt) this.snapAt = { gap: this.me - this.opp }; }
+        else this.snapAt = null;
+      }
       if (auto !== this.auto) {
         this.auto = auto;
-        if (run && auto && this.snapAt) { this.opp = this.snapAt.opp; this.cyc = this.snapAt.cyc; this.surge = this.snapAt.surge; }   // 판정 전에 다가온 만큼 되돌린다
+        if (run && auto && this.snapAt && this.gone === 0) this.opp = Math.min(this.opp, this.me - this.snapAt.gap);   // 판정 전에 다가온 만큼 되돌린다
+        if (run && !auto) this.grace = C.GRACE_S;
         if (run && !lost) ev.push({ type: auto ? 'pause' : 'resume' });
       }
-      if (!auto && this.slow === 0) this.snapAt = null;
+      if (!auto && this.slow === 0 && sp >= pc) this.snapAt = null;
       if (lost !== this.lost) { this.lost = lost; if (run) ev.push({ type: lost ? 'gpsLost' : 'gpsBack' }); }
       const frozen = !!manual || auto || lost;
       const s = this.seg;
@@ -119,7 +140,12 @@ const GAME = (() => {
           if (this.rest <= C.COUNT_S) { this.phase = 'count'; this.cd = C.COUNT_S; ev.push({ type: 'count', n: this.cd, set: this.si + 1 }); }
         }
       } else if (run) {
-        if (frozen) { this.me0 += adv; this.paused++; }   // 멈춘 동안(GPS 표류, 일시정지 중 이동)은 거리에 넣지 않는다
+        if (frozen) {
+          this.paused++;
+          // 걷기(자동 일시정지 중 도플러가 걷는 속도)는 거리에 넣고 추격자도 그만큼만 따라온다. 거리 차는 그대로
+          // 일시정지 버튼, GPS 약함, 표류는 거리에 넣지 않는다
+          if (auto && !manual && !lost && sp >= C.WALK_CMS) this.opp += adv; else this.me0 += adv;
+        }
         this.me = d - this.me0;
         if (!frozen) {
           this.moving++; this.setS++;
@@ -136,24 +162,27 @@ const GAME = (() => {
             this.v = sg ? base + c.extra : base - c.dr;
             const g0 = this.me - this.opp;
             if (g0 > C.RB_M) this.v += Math.min(C.RB_MAX, C.RB_K * (g0 - C.RB_M));
+            // 다시 뛰기 시작한 3초는 내가 간 만큼까지만 다가온다(가속하는 동안 손해 없게)
+            if (this.grace > 0) { this.grace--; this.v = Math.min(this.v, adv); }
             this.opp += this.v;
             if (sg !== this.surge) {
               this.surge = sg;
               if (sg) { this.surges++; c.min = Infinity; this.dodgeS = 0; ev.push({ type: 'surge' }); }
             }
-            // 돌진 회피: 최근 3초 평균이 설정 속도의 1.15배 이상인 채로 4초
+            // 돌진 회피: 최근 3초 평균이 설정 속도의 1.15배 이상인 채로 5초. 반올림 경계에 걸리지 않게 여유를 둔다
             if (sg) {
               const a3 = this.adv.slice(-3), my = a3.reduce((x, y) => x + y, 0) / Math.max(1, a3.length);
-              this.dodgeS = my >= base * C.DODGE_K ? this.dodgeS + 1 : 0;
-              if (this.dodgeS >= C.DODGE_HOLD_S) { c.end = true; this.dodges++; this.surge = false; this.endSurge(ev, true); }
+              this.dodgeS = my >= base * C.DODGE_K - C.DODGE_TOL_MS ? this.dodgeS + 1 : 0;
+              if (this.dodgeS >= C.DODGE_HOLD_S) { c.end = true; c.dodged = true; this.dodges++; this.surge = false; this.endSurge(ev, true); }
             }
             c.t++;
             if (sg && this.stage(c) !== 'surge' && !c.end) { this.surge = false; this.endSurge(ev, false); }
-            if (c.t >= c.A + c.S + c.B) this.newCycle(base, false);
+            if (c.t >= c.A + c.S + c.B) this.newCycle(base, !!c.dodged);
           }
         }
         const gap0 = this.me - this.opp;
-        if (!frozen && this.gone === 0 && gap0 <= 0) {
+        // 느려지는 중(자동 일시정지 판정 전 3초)에는 잡지 않는다. 멈추면 되돌리고, 다시 뛰면 그때 판정한다
+        if (!frozen && this.gone === 0 && !this.snapAt && gap0 <= 0) {
           this.caught++; this.setCaught++;
           ev.push({ type: 'caught', n: this.caught });
           this.respawn(ev, 'caught');
@@ -164,7 +193,10 @@ const GAME = (() => {
         // 따돌림: 75m 밖을 3초
         if (!frozen && this.gone === 0) {
           this.farS = gap >= C.ESCAPE_M ? this.farS + 1 : 0;
-          if (this.farS >= C.ESCAPE_HOLD_S) { this.escapes++; this.gone = C.LOST_S; this.farS = 0; this.surge = false; ev.push({ type: 'escape', n: this.escapes, gap }); }
+          if (this.farS >= C.ESCAPE_HOLD_S) {
+            if (this.surge) { this.surge = false; this.endSurge(ev, false); }   // 돌진 중 따돌렸으면 버틴 돌진으로 친다
+            this.escapes++; this.gone = C.LOST_S; this.farS = 0; ev.push({ type: 'escape', n: this.escapes, gap });
+          }
         }
         if (this.me >= s.distM) this.endSet(ev, adv);
       }
@@ -180,6 +212,7 @@ const GAME = (() => {
       ev.push({ type: dodged ? 'dodge' : 'surgeEnd', minGap: m, near });
     }
     endSet(ev, adv) {
+      if (this.surge) { this.surge = false; this.endSurge(ev, false); }   // 돌진 중 세트 끝·완주
       const s = this.seg, over = this.me - s.distM;
       const myT = Math.max(1, this.setS - (adv > 0 ? Math.min(1, over / adv) : 0));
       const r = { set: this.si + 1, distM: s.distM, myT, caught: this.setCaught };
@@ -206,6 +239,6 @@ const GAME = (() => {
     }
   }
 
-  return { C, plan, paceAt, planTimeS, headM, Game, rng };
+  return { C, plan, paceAt, planTimeS, headM, setK, pauseCms, Game, rng };
 })();
 if (typeof module !== 'undefined') module.exports = GAME;

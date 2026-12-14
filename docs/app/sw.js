@@ -3,7 +3,7 @@
 //   (예전에는 개인정보처리방침이나 404를 열면 그 응답이 첫 화면 캐시를 덮어써 오프라인에서 엉뚱한 페이지가 떴다)
 // 녹음: 캐시 우선. 녹음이 바뀔 때만 캐시 이름이 바뀐다. 앱만 고친 배포에 녹음을 다시 받지 않는다
 // 폰트 같은 외부 요청은 건드리지 않는다
-const CACHE = 'rw-62febd3c55', SND = 'rw-snd-2b86a08ebc';
+const CACHE = 'rw-26e049a08a', SND = 'rw-snd-2b86a08ebc';
 const START = new URL('./', self.registration.scope).pathname;
 self.addEventListener('install', e => {
   self.skipWaiting();

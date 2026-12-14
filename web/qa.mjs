@@ -1,5 +1,5 @@
 // 출시 전 헤드리스 QA. docs/app/을 로컬로 띄워 실제 크롬에서 끝까지 돌린다
-// 실행: python3 web/build.py && NODE_PATH=$(npm root -g) node web/qa.mjs   (playwright 필요)
+// 실행: node web/build.mjs && NODE_PATH=$(npm root -g) node web/qa.mjs   (playwright 필요)
 // 확인: 스크립트 오류 0, 첫 화면에서 바로 설정 → 출발, 일반런·빌드업·인터벌 실내 데모 완주,
 //       말은 없다, 녹음(발소리·숨소리·웃음)이 실제로 울린다, 사람 추격자(휘파람·웃음·돌진), 검수 화면 전 항목 재생,
 //       GPS 모드(위치 에뮬레이션)에서 출발까지, 아이폰 에뮬레이션(무음 스위치 대응 설정)

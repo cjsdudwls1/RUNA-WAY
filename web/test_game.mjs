@@ -57,13 +57,16 @@ function sim(cfg, speed, opt = {}) {
 }
 // 4) 자동 일시정지: 멈추면 3초 뒤 추격자도 멈추고, 멈추기 시작한 자리로 되돌아간다
 {
-  const r = sim({ type: 'normal', distM: 1000, pace: 420 }, (t) => (t > 60 && t < 90 ? 0 : 10));
+  const r = sim({ type: 'normal', distM: 1000, pace: 420 }, (t) => (t > 60 && t < 90 ? 0 : 8.6));
   check(r.types.includes('pause') && r.types.includes('resume'), '자동 일시정지/재개');
   const ps = r.snaps.filter(s => s.phase === 'run' && s.frozen);
   check(ps.length >= 24 && ps.length <= 30, `동결 ${ps.length}초`);
-  const i0 = r.snaps.findIndex(s => s.frozen), before = r.snaps[i0 - 4];
-  check(before && Math.abs(r.snaps[i0].opp - before.opp) <= 1000 / 420 * 1.6 + 0.01, `멈춘 비용 되돌림 (추격자 ${(r.snaps[i0].opp - before.opp).toFixed(1)}m)`);
-  check(ps[0].opp === ps[ps.length - 1].opp, '동결 중 추격자 정지');
+  const i0 = r.snaps.findIndex(s => s.frozen), before = r.snaps[i0 - 3];
+  check(before && Math.abs(r.snaps[i0].gap - before.gap) <= 0.01 + 1000 / 420 * 0.3, `멈춘 비용 되돌림 (거리 ${before.gap.toFixed(1)} → ${r.snaps[i0].gap.toFixed(1)}m)`);
+  check(ps.every(s => Math.abs(s.gap - ps[0].gap) < 0.01), '동결 중 거리 그대로');
+  // 다시 뛰기 시작한 3초는 손해 없음
+  const j = r.snaps.findIndex((s, k) => k > i0 && !s.frozen && s.phase === 'run');
+  check(j > 0 && r.snaps[j + 2].gap >= ps[ps.length - 1].gap - 0.01, `재출발 유예 (${ps[ps.length - 1].gap.toFixed(1)} → ${r.snaps[j + 2].gap.toFixed(1)}m)`);
 }
 // 5) GPS 끊김: 추격자 정지
 {
@@ -84,7 +87,7 @@ function sim(cfg, speed, opt = {}) {
     const run = r.snaps.filter(s => s.phase === 'run'), gaps = run.map(s => s.gap);
     const lo = Math.min(...gaps), hi = Math.max(...gaps);
     check(r.g.caught === 0 && r.g.escapes === 0, `시드 ${seed}: 설정 페이스면 안 잡히고 못 따돌린다`);
-    check(lo > 8 && lo < 22 && hi > 50 && hi < 70, `시드 ${seed}: 거리 출렁임 ${lo.toFixed(1)} ~ ${hi.toFixed(1)}m`);
+    check(lo > 5 && lo < 22 && hi > 50 && hi < 75, `시드 ${seed}: 거리 출렁임 ${lo.toFixed(1)} ~ ${hi.toFixed(1)}m`);
     const avgV = (run[run.length - 1].opp - run[0].opp) / (run.length - 1);
     check(Math.abs(avgV - 1000 / 360) < 0.03, `시드 ${seed}: 평균 속도 ${avgV.toFixed(3)} = 설정 ${(1000 / 360).toFixed(3)}m/s`);
   }
@@ -124,5 +127,70 @@ function sim(cfg, speed, opt = {}) {
 {
   const r = sim({ type: 'normal', distM: 5000, pace: 360 }, () => 10 * 0.97);
   check(r.g.nearMiss > 0 && r.fin.nearMiss === r.g.nearMiss, `아슬아슬 ${r.g.nearMiss}회`);
+}
+// 13) 리뷰 회귀(2026-12-14 2차)
+{
+  // 아주 느린 목표(15:00/km)에서 초속 0.95m로 걸어도 완주한다
+  const w = sim({ type: 'normal', distM: 1000, pace: 900 }, () => 3.42, { maxT: 3000 });
+  check(w.g.done && !w.g.quit, `15:00 목표 걷기 완주 (${w.g.done}, ${w.g.t}초)`);
+  // 7:30 목표, 4분 달리기 1분 걷기(시속 5km): 걷는 동안 거리가 쌓이고 걷기 때문에 잡히지 않는다
+  for (const seed of [1, 2, 3]) {
+    const r = sim({ type: 'normal', distM: 4000, pace: 450, seed }, (t) => (t % 300 >= 240 ? 5 : 8.2), { maxT: 4000 });
+    check(r.g.done && r.g.caught <= 2, `시드 ${seed}: 달리기·걷기 잡힘 ${r.g.caught}`);
+  }
+  // 추격자가 가까울 때 멈추면 판정 전에 잡히지 않는다
+  let bad = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const p = G.plan({ type: 'normal', distM: 5000, pace: 360, seed }), g = new G.Game(p); g.ready();
+    let d = 0, stopAt = -1, c0 = 0;
+    for (let t = 0; t < 1500 && !g.done; t++) {
+      const snap = g.snap(false, false), close = g.phase === 'run' && snap.gap < 8 && snap.gap > 2;
+      if (stopAt < 0 && close && t > 100) { stopAt = t; c0 = g.caught; }
+      const v = stopAt >= 0 && t < stopAt + 20 ? 0 : 2.6;
+      d += v; g.tick({ distCm: Math.round(d * 100), speedCms: Math.round(v * 100), accM: 8, ok: true }, false);
+      if (stopAt >= 0 && t === stopAt + 19) { if (g.caught > c0) bad++; break; }
+    }
+  }
+  check(bad === 0, `가까울 때 멈춤 → 잡힘 ${bad}/30`);
+  // 버틴 돌진은 돌진 수를 넘지 않고, 안 잡혔으면 전부 버팀
+  let over = 0, miss = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const r = sim({ type: 'normal', distM: 3000, pace: 360, seed }, (t) => (t % 97 < 12 ? 0 : t % 200 < 40 ? 13 : 10));
+    const s = r.fin; if (s.survived > s.surges) over++; if (s.caught === 0 && s.survived !== s.surges) miss++;
+  }
+  check(over === 0 && miss === 0, `버틴 돌진 ≤ 돌진 (넘침 ${over}, 안 잡혔는데 모자람 ${miss})`);
+  // 따돌린 뒤 설정 페이스로 돌아와도 잡히지 않는다
+  let caughtBack = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    for (const pace of [240, 285, 360]) {
+      const v = 3600 / pace;
+      const r = sim({ type: 'normal', distM: 6000, pace, seed }, (t, g) => (g.escapes === 0 ? v * 1.35 : v), { maxT: 3000 });
+      const k = r.ev.findIndex(e => e.type === 'respawn');
+      if (k >= 0 && r.ev.slice(k, k + 40).some(e => e.type === 'caught')) caughtBack++;
+    }
+  }
+  check(caughtBack === 0, `따돌린 뒤 설정 페이스 → 잡힘 ${caughtBack}/90`);
+  // 정확히 1.15배로 5초 뛰면 회피된다(반올림 경계)
+  let dodged = 0, tried = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const p = G.plan({ type: 'normal', distM: 5000, pace: 360, seed }), g = new G.Game(p); g.ready();
+    let d = 0, on = 0;
+    for (let t = 0; t < 600 && !g.done; t++) {
+      const v = on > 0 ? 1000 / 360 * 1.15 : 1000 / 360; if (on > 0) on--;
+      d += v; const r = g.tick({ distCm: Math.round(d * 100), speedCms: Math.round(v * 100), accM: 8, ok: true }, false);
+      if (r.ev.some(e => e.type === 'surgeSoon')) { on = 10; tried++; }
+      dodged += r.ev.filter(e => e.type === 'dodge').length;
+    }
+  }
+  check(tried > 0 && dodged / tried > 0.8, `1.15배 회피 ${dodged}/${tried}`);
+  // 인터벌 400m: 5% 느리면 잡힌다. 설정 페이스면 안 잡힌다
+  const iv = (k) => sim({ type: 'interval', setM: 400, sets: 6, ipace: 230, restS: 90 }, (t, g) => (g.phase === 'rest' ? 5 : 3600 / 230 / k));
+  const ivSlow = iv(1.05), ivOk = iv(1.0);
+  check(ivSlow.g.caught >= 2 && ivOk.g.caught === 0, `인터벌 400m 5% 느림 ${ivSlow.g.caught}회, 설정 페이스 ${ivOk.g.caught}회`);
+  // 첫 돌진은 45초 뒤(일반런)
+  const first = sim({ type: 'normal', distM: 2000, pace: 360 }, () => 10);
+  const goI = first.ev.findIndex(e => e.type === 'go'), sI = first.ev.findIndex(e => e.type === 'surge');
+  const tGo = first.snaps.findIndex(s => s.phase === 'run'), tS = first.snaps.findIndex(s => s.surge);
+  check(goI >= 0 && sI > goI && tS - tGo >= 44, `첫 돌진까지 ${tS - tGo}초`);
 }
 process.exit(fails ? 1 : 0);
