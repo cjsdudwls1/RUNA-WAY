@@ -1,31 +1,39 @@
 <!doctype html><meta charset="utf-8">
+<!-- 아이콘·OG·피처 그래픽 생성용. 배포하지 않는다(_로 시작). 사용: node web/gen_images.mjs -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Gothic+A1:wght@700;900&display=block">
 <style>
- @font-face{font-family:D;src:local("Black Han Sans")}
- body{margin:0;background:#0a0f0d;color:#dfe9e4;font-family:system-ui,sans-serif}
- .box{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
- .rings{position:absolute;inset:0}
- .rings i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #1f2b27;border-radius:50%}
- #og{width:1200px;height:630px}
- #og .t{font-size:120px;font-weight:800;color:#3ff2a5;letter-spacing:-2px;z-index:2}
- #og .h{font-size:44px;color:#dfe9e4;margin-top:18px;z-index:2}
- #og .u{font-size:28px;color:#7d8f88;margin-top:28px;font-family:ui-monospace,monospace;z-index:2}
- #og .e{position:absolute;font-size:150px;opacity:.85;z-index:1}
- #icon{width:512px;height:512px}
- #icon .e{font-size:250px;z-index:2}
- #icon .t{font-size:74px;font-weight:800;color:#3ff2a5;margin-top:6px;z-index:2}
+ html,body{margin:0;background:#0c0c0c;overflow:hidden}
+ .box{position:relative;overflow:hidden;background:#0c0c0c}
+ .glow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,42,31,.55) 0%,rgba(255,42,31,.12) 45%,rgba(255,42,31,0) 70%)}
+ svg{position:absolute}
+ .t{position:absolute;font-family:"Gasoek One",sans-serif;color:#f2f0ec;line-height:1.02;letter-spacing:-.01em}
+ .t em{font-style:normal;color:#ff2a1f}
+ .s{position:absolute;font-family:"Gothic A1",sans-serif;font-weight:700;color:#aaa69f}
+ .u{position:absolute;font-family:"Gothic A1",sans-serif;font-weight:900;color:#ff2a1f}
+ .road{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(255,42,31,.18),rgba(255,42,31,0))}
 </style>
-<div id="og" class="box">
- <div class="rings"><i style="width:1400px;height:1400px"></i><i style="width:1000px;height:1000px"></i><i style="width:600px;height:600px"></i><i style="width:260px;height:260px;border-color:#3a1512"></i></div>
- <div class="e" style="left:110px;top:210px">🐺</div>
- <div class="e" style="right:110px;top:180px">🐆</div>
- <div class="e" style="left:180px;bottom:30px;font-size:110px">🐔</div>
- <div class="e" style="right:200px;bottom:20px;font-size:110px">🐕</div>
- <div class="t">러너웨이</div>
- <div class="h">뒤에서 진짜 동물이 쫓아온다</div>
- <div class="u">cjsdudwls1.github.io/RUNA-WAY</div>
-</div>
-<div id="icon" class="box">
- <div class="rings"><i style="width:620px;height:620px"></i><i style="width:420px;height:420px"></i><i style="width:230px;height:230px;border-color:#3a1512"></i></div>
- <div class="e">🐾</div>
- <div class="t">러너웨이</div>
-</div>
+<body>
+<script>
+// 추격자 실루엣(예전 첫 화면의 사람 그림). viewBox 0 0 50 110
+const MAN = '<ellipse cx="25" cy="12" rx="8" ry="10"/><path d="M14 24 Q25 19 36 24 L42 60 Q40 64 37 61 L34 44 L35 70 L38 108 L30 108 L26 76 L23 108 L15 108 L16 70 L16 44 L13 62 Q10 64 8 60 Z"/>';
+const EYES = '<ellipse cx="21.5" cy="11.5" rx="1.7" ry="1.1" fill="#fff"/><ellipse cx="28.5" cy="11.5" rx="1.7" ry="1.1" fill="#fff"/>';
+const man = (x, y, h, fill, op, eyes) => `<svg style="left:${x}px;top:${y}px;filter:drop-shadow(0 0 ${h * 0.04}px rgba(255,42,31,.6))" width="${h * 50 / 110}" height="${h}" viewBox="0 0 50 110" fill="${fill}" opacity="${op || 1}">${MAN}${eyes === false ? "" : EYES}</svg>`;
+const k = new URLSearchParams(location.search).get('k') || 'icon';
+const W = { icon: [512, 512], maskable: [512, 512], icon192: [192, 192], og: [1200, 630], feature: [1024, 500] }[k];
+const b = document.createElement('div'); b.className = 'box'; b.style.width = W[0] + 'px'; b.style.height = W[1] + 'px';
+if (k === 'icon' || k === 'maskable' || k === 'icon192') {
+  // 아이콘: 검정 바탕, 어둠 속에서 붉게 선 사람 하나. 글자 없음. maskable은 지름 60% 안에
+  const S = W[0], f = k === 'maskable' ? 0.58 : 0.78, h = S * f;
+  b.innerHTML = `<div class="glow" style="width:${S * 1.1}px;height:${S * 1.1}px;left:${-S * 0.05}px;top:${S * 0.12}px"></div>` + man((S - h * 50 / 110) / 2, (S - h) / 2 + S * 0.02, h, '#ff2a1f');
+} else {
+  const [w, hgt] = W, big = k === 'og';
+  b.innerHTML = `<div class="road" style="height:${hgt * 0.45}px"></div>` +
+    `<div class="glow" style="width:${hgt * 1.3}px;height:${hgt * 1.3}px;right:${w * 0.02}px;top:${hgt * 0.05}px"></div>` +
+    man(w - hgt * 0.95, hgt * 0.14, hgt * 0.82, '#ff2a1f') + man(w - hgt * 0.36, hgt * 0.5, hgt * 0.36, '#ff2a1f', 0.22, false) +
+    `<div class="t" style="left:${w * 0.065}px;top:${hgt * 0.17}px;font-size:${big ? 104 : 90}px">오늘도<br>뒤에서 <em>온다.</em></div>` +
+    `<div class="s" style="left:${w * 0.068}px;top:${hgt * (big ? 0.62 : 0.63)}px;font-size:${big ? 34 : 30}px">휘파람 부는 남자가 내 페이스로 쫓아온다</div>` +
+    `<div class="u" style="left:${w * 0.068}px;bottom:${hgt * 0.1}px;font-size:${big ? 40 : 34}px">러너웨이 · 이어폰 끼고 도망쳐라</div>`;
+}
+document.body.appendChild(b);
+document.fonts.ready.then(() => { document.title = 'ready'; });
+</script>

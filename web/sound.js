@@ -53,7 +53,7 @@ const SND = (() => {
 
     // ---------- 버스 ----------
     const lim = ctx.createDynamicsCompressor();          // 합성음이 겹치면 클리핑한다
-    lim.threshold.value = -4; lim.knee.value = 6; lim.ratio.value = 4; lim.attack.value = 0.003; lim.release.value = 0.25;   // 클리핑만 막는다. 세게 누르면 거리감(크기 차이)이 사라진다
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.2;   // 피크만 자른다(잡힐 때 클리핑 방지). 평소 거리 소리는 -3dB 밑이라 거리감은 그대로
     lim.connect(out);
     E.master = G(0.8, lim);
     // 공간. 밤 골목: 길게 울리지 않고 건물 벽에서 짧게 되돌아온다(0.4초 안에 사라짐). 긴 잔향은 발소리를 뭉갠다
@@ -117,7 +117,9 @@ const SND = (() => {
       if (E.oneVoice) { const c = lock(id); return !!c && c !== 'synth' && !!(E.groups[id][c] || []).length; }
       const n = (E.samples[id] || []).length; if (!n) return false; return E.synth[id] ? R() < n / (n + 1) : true;
     };
-    E.silent = (id) => E.synth[id] === false && !(E.samples[id] || []).length;   // 다 끔
+    // 검수 화면에서 사용자가 명시적으로 끈 소리만 무음. 녹음을 못 받았거나 아직 디코드 전이면 합성음으로 대신한다
+    E.off = {};
+    E.silent = (id) => !!E.off[id];
     /** 같은 묶음에 녹음이 여러 개면 직전 것과 다른 걸 고른다(발소리 한 벌의 여섯 조각). 같은 소리 반복이 제일 먼저 질린다 */
     function sample(id) {
       const l = E.oneVoice && E.only[id] && E.only[id] !== 'synth' ? E.groups[id][E.only[id]] : E.samples[id]; if (!l || !l.length) return null;
@@ -132,7 +134,7 @@ const SND = (() => {
       s.playbackRate.value = E.oneVoice ? (E.rate[id] || 1) * (0.99 + R() * 0.02) : 0.95 + R() * 0.1; s.start(t);
       return (b.duration || 1) / s.playbackRate.value;
     }
-    /** 받은 바이트를 디코드해 둔다. cand = 후보 이름. 실패한 파일은 합성음으로 남는다 */
+    /** 받은 바이트를 디코드해 둔다. cand = 후보 이름. 실패한 파일은 버리고, 그 소리에 녹음이 하나도 없으면 합성음이 난다 */
     E.addSample = (id, bytes, cand) => ctx.decodeAudioData(bytes).then(b => {
       (E.samples[id] = E.samples[id] || []).push(b);
       const g = (E.groups[id] = E.groups[id] || {}); (g[cand || 'rec'] = g[cand || 'rec'] || []).push(b); E.candOf.set(b, cand || 'rec'); return true;
@@ -347,7 +349,7 @@ const SND = (() => {
       drone: (n) => 0.12 + 0.3 * n,          // 깔리는 소리는 발소리를 덮으면 안 된다
       tension: (n) => 0.25 * clamp((n - 0.55) / 0.45, 0, 1),
       bpm: (n) => 70 + 90 * Math.pow(n, 1.4),
-      heart: (n) => 0.5 * Math.pow(clamp((n - 0.5) / 0.5, 0, 1), 1.2),   // 30m 밖(near 0.5 아래)은 안 들린다. 멀 때 쿵쿵은 뛰는 데 방해만 된다
+      heart: (n) => 0.3 * Math.pow(clamp((n - 0.5) / 0.5, 0, 1), 1.2),   // 30m 밖(near 0.5 아래)은 안 들린다. 추격자 발소리를 덮지 않게 0.5 → 0.3
     };
     E.LV = LV;
     /** 거리 반영. ramp를 주면 at 시각까지 직선으로(미리듣기), 아니면 부드럽게 따라간다(실시간) */
@@ -366,7 +368,7 @@ const SND = (() => {
      *  4) 근접: 5m 안에서 저음이 붙고(근접 효과) 좌우 발이 벌어진다
      *  심장(near)은 60m 안에서 반응한다 */
     const GAP = {
-      gain: (d) => Math.pow(4 / (Math.max(0, d) + 4), 1.3),                // 0m 1.0, 10m 0.20, 30m 0.07, 60m 0.03
+      gain: (d) => Math.pow(4 / (clamp(d, 0, 60) + 4), 1.3),                // 0m 1.0, 10m 0.20, 30m 0.07, 60m 0.03. 60m 밖은 크기 대신 먹먹함으로(아주 멀어도 들리긴 한다)
       lp: (d) => clamp(16000 / (1 + Math.max(0, d) / 5), 900, 16000),      // 0m 16k, 10m 5.3k, 30m 2.3k, 60m 1.2k
       verb: (d) => 0.06 + 0.3 * clamp(d / 60, 0, 1),
       low: (d) => 9 * clamp(1 - d / 5, 0, 1),                              // dB

@@ -3,7 +3,7 @@
   "lang": "ko",
   "name": "러너웨이",
   "short_name": "러너웨이",
-  "description": "정한 페이스로 뒤에서 쫓아오는 추격자. 잡히지 마라.",
+  "description": "휘파람 부는 남자가 정한 페이스로 뒤에서 쫓아온다. 이어폰 끼고, 잡히지 마라.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -12,13 +12,19 @@
   "theme_color": "#0c0c0c",
   "icons": [
     {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -27,7 +33,7 @@
   "categories": [
     "health",
     "fitness",
-    "games",
-    "sports"
+    "sports",
+    "games"
   ]
 }

@@ -70,10 +70,27 @@
   .gapbox{padding:14px 0 4px}
   #gapBig{font-family:var(--num);font-style:italic;font-size:150px;line-height:.86;letter-spacing:-.02em;color:var(--text)}
   #gapBig.behind{color:var(--text)}#gapBig.warn{color:var(--red)}#gapBig.dim{color:var(--dim)}
-  #gapSub{font-family:var(--display);font-size:26px;line-height:1.1;color:var(--text);margin-top:8px;min-height:29px}
+  #gapSub{font-family:var(--display);font-size:26px;line-height:1.1;color:var(--text);margin-top:20px;min-height:29px}
+  /* 추격 거리 막대: 오른쪽 끝이 나, 빨간 점이 추격자. 왼쪽 끝은 80m. 20m 안은 붉은 띠 */
   .bar{position:relative;height:14px;background:var(--panel);border-radius:99px;margin:24px 0 4px}
-  .bar i{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;transition:left .3s}
-  #barMe{background:var(--text);box-shadow:0 0 0 3px var(--bg)}#barOpp{background:var(--red)}
+  .bar .hotz{position:absolute;right:0;top:0;bottom:0;width:25%;border-radius:0 99px 99px 0;background:var(--red-dim)}
+  .bar i{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;transition:left .9s linear}
+  #barMe{background:var(--text);box-shadow:0 0 0 3px var(--bg);left:100%!important;transition:none}#barOpp{background:var(--red)}
+  .prog2{height:4px;background:var(--panel);border-radius:99px;margin:10px 0 2px;overflow:hidden}.prog2 i{display:block;height:100%;width:0;background:var(--dim);transition:width .9s linear}
+  #gapBig.gone{font-family:var(--display);font-style:normal;font-size:84px;line-height:1;color:var(--green)}
+  /* 길게 눌러야 하는 버튼(종료, 주머니 해제). 주머니 속 오작동 방지 */
+  .hold{position:relative;overflow:hidden}.hold::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--red)}
+  .hold.ing::after{width:100%;transition:width 1.2s linear}
+  #caughtFx{display:none;position:fixed;inset:0;z-index:110;background:var(--red);color:#0c0c0c;align-items:center;justify-content:center;flex-direction:column;font-family:var(--display);text-align:center}
+  #caughtFx b{font-size:84px;line-height:1;font-weight:400}#caughtFx span{font-family:var(--body);font-weight:900;font-size:18px;margin-top:12px}
+  .toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:105;background:var(--text);color:var(--bg);font-weight:900;font-size:18px;padding:12px 18px;border-radius:99px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  .toast.on{opacity:1}
+  .rules{margin:14px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.6;color:#d9d6d0}.rules li{padding-left:14px;position:relative}.rules li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--red)}
+  .linkbtn{background:none;border:0;color:var(--dim);font-size:13px;text-decoration:underline;padding:10px 0;display:block;margin:0 auto}
+  .foot{margin-top:28px;font-size:12px;color:var(--dim);text-align:center}.foot a{color:var(--dim)}
+  .hero .u{font-family:var(--display);font-style:normal;font-size:.55em;margin-left:.08em}
+  .fun{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 4px}.fun div{padding:6px 0}.fun b{display:block;font-family:var(--num);font-size:34px;font-weight:400;line-height:1.1}.fun span{font-size:11px;font-weight:700;color:var(--dim)}
+  .waitbtns{display:flex;gap:8px;margin-top:8px}.waitbtns button{flex:1;background:var(--panel);border:0;border-radius:99px;padding:12px 6px;font-size:13px;font-weight:900}
   .barl{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--dim)}
   .nums{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 8px;border-top:2px solid var(--line)}
   .num{padding:8px 0}.num+.num{border-left:2px solid var(--line);padding-left:10px}
@@ -81,7 +98,8 @@
   .banner{font-size:13px;font-weight:700;color:var(--yellow);text-align:center;padding:8px;min-height:36px}
   .banner.bad{color:var(--red)}
   .ctl{display:flex;gap:8px;margin-top:6px}.ctl button{flex:1;background:transparent;border:2px solid var(--line);border-radius:99px;padding:13px 4px;font-size:13px;font-weight:900}
-  .ctl #stop{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .ctl #stop{background:transparent;color:var(--text);border-color:var(--line)}
+  .ctl #pocket{background:var(--text);color:var(--bg);border-color:var(--text)}
   .dbg{font-size:10px;color:var(--dim);margin-top:8px;text-align:right}
   /* 추격자가 20m 안: 화면 전체가 빨강 */
   body.hot{background:var(--red);color:#0c0c0c}
@@ -89,7 +107,8 @@
   body.hot #gapBig,body.hot #gapSub{color:#0c0c0c}
   body.hot .bar{background:rgba(0,0,0,.22)}body.hot #barOpp{background:#0c0c0c}body.hot #barMe{box-shadow:0 0 0 3px var(--red)}
   body.hot .nums{border-top-color:#0c0c0c}body.hot .num+.num{border-left-color:#0c0c0c}
-  body.hot .ctl button{border-color:#0c0c0c}body.hot .ctl #stop{background:#0c0c0c;color:var(--red)}
+  body.hot .ctl button{border-color:#0c0c0c}body.hot .ctl #pocket{background:#0c0c0c;color:var(--red)}
+  body.hot .bar .hotz{background:rgba(0,0,0,.25)}body.hot .prog2{background:rgba(0,0,0,.22)}body.hot .prog2 i{background:#0c0c0c}
   body.hot .banner{color:#0c0c0c}
   #vig{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:50;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(110,0,0,.95) 100%);transition:opacity .6s}
   body.hot #vig{display:none}
@@ -109,6 +128,7 @@
   table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--dim);font-weight:400;font-size:11px}
   .log{font-family:ui-monospace,monospace;font-size:11px;color:var(--dim);max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px;white-space:pre-wrap}
   #shareCard{width:100%;margin-top:18px;border-radius:12px}
+  .dev{display:none!important}body.devon .dev{display:block!important}body.devon .ctl .dev,body.devon details.dev{display:block!important}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   /* review */
   .rvg{border-bottom:1px solid var(--line);margin:0}.rvg summary{padding:12px 2px;color:var(--text);font-family:var(--body);font-size:15px}.rvg summary code{font-family:var(--mono);font-size:11px;color:var(--dim);margin-left:8px}
@@ -136,17 +156,28 @@
 
   <div class="last" id="last" style="display:none"></div>
   <h1>오늘도<br>뒤에서 <em>온다.</em></h1>
-  <p class="sub" style="margin:6px 0 0">휘파람 부는 남자가 내가 정한 페이스로 쫓아온다. 가끔 돌진한다. 잡히지 마라.</p>
+  <p class="sub" style="margin:6px 0 0">휘파람 부는 남자가 내가 정한 페이스로 쫓아온다. 언제 돌진할지 모른다. 잡히지 마라.</p>
+  <div class="card bad" id="inappWarn" style="display:none;white-space:normal;line-height:1.6;margin-top:12px">
+    <b style="color:var(--red)">메신저 안 브라우저로 열렸다.</b><br>
+    여기서는 위치와 소리가 자주 막힌다. Chrome(아이폰은 사파리)으로 열어라.
+    <button class="ghost" id="openOut" style="margin-top:8px">브라우저로 열기</button>
+  </div>
   <div class="seg" id="kind"><button data-v="normal" class="on">일반런</button><button data-v="build">빌드업</button><button data-v="interval">인터벌</button></div>
   <div class="desc" id="kindDesc"></div>
   <div id="params"></div>
   <div class="prog" id="prog" style="display:none"></div>
   <div class="slide" id="slide"><div class="lab">밀어서 도망치기<i>›››</i></div><button id="start" aria-label="출발. 오른쪽으로 밀거나 엔터">›</button></div>
   <div class="slidehint" id="slideHint"></div>
-  <p class="sub" style="margin-top:6px">이어폰을 끼면 화면은 안 봐도 된다. 차도와 횡단보도에서는 신호를 먼저 본다.</p>
+  <button class="linkbtn" id="tryDemo">실내에서 소리 먼저 들어보기 (약 2분)</button>
+  <ul class="rules">
+    <li>이어폰을 끼면 화면은 안 봐도 된다. 발소리가 커지면 가까워진 것</li>
+    <li>평소엔 정한 페이스면 안 잡힌다. 돌진할 때 속도를 올려 버텨라</li>
+    <li>75m 넘게 떼어 내면 따돌린다. 잠시 뒤 다시 찾아온다</li>
+    <li>멈추면 추격자도 멈춘다. 신호등에서 무리하지 마라</li>
+  </ul>
 
   <details class="set" id="setBox">
-    <summary>설정 · GPS 확인 · 소리 검수</summary>
+    <summary>설정 · GPS 확인</summary>
     <div class="lbl">GPS 상태</div>
     <button class="ghost" id="gpsTest">GPS 확인</button>
     <div class="lbl">위치</div>
@@ -157,25 +188,32 @@
       <div class="seg" id="iosAudio"><button data-v="playback" class="on">무음에서도 들림</button><button data-v="ambient">음악과 같이</button></div>
       <p class="sub" style="margin-top:6px">무음에서도 들림: 옆 스위치가 무음이어도 소리가 난다. 대신 듣던 음악이 멈춘다.<br>음악과 같이: 음악 위에 겹쳐 들린다. 대신 무음 모드면 아무 소리도 안 난다.</p>
     </div>
-    <button class="ghost" id="openReview">소리 검수</button>
+    <button class="ghost dev" id="openReview">소리 검수</button>
   </details>
+  <p class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · 위치는 이 기기 밖으로 나가지 않는다</p>
 </div>
 
 <div id="run" class="screen">
   <div class="rhead"><span id="rMode">-</span><span><span id="rSet"></span> <span id="rCaught">잡힘 0</span></span></div>
   <div class="gapbox"><div id="gapBig" class="dim">GPS</div><div id="gapSub">위치 잡는 중</div></div>
-  <div class="bar"><i id="barOpp" style="left:0"></i><i id="barMe" style="left:0"></i></div>
+  <div class="bar" aria-hidden="true"><b class="hotz"></b><i id="barOpp" style="left:0"></i><i id="barMe"></i></div>
+  <div class="barl"><span>80m</span><span>추격자 · 나</span></div>
+  <div class="prog2"><i id="progFill"></i></div>
   <div class="barl"><span>출발</span><span id="barMid"></span><span>완주</span></div>
+  <div class="waitbtns" id="waitBtns" style="display:none"><button id="gpsRetry">위치 다시 시도</button><button id="toDemo">실내 데모로</button></div>
   <div class="nums">
     <div class="num"><b id="nPace">-</b><span>내 페이스</span></div>
     <div class="num"><b id="nTarget">-</b><span>목표 페이스</span></div>
     <div class="num"><b id="nDist">0.00</b><span>km · <em id="nTime">0:00</em></span></div>
   </div>
   <div class="banner" id="banner"></div>
-  <div class="ctl"><button id="pause">일시정지</button><button id="pocket">주머니</button><button id="stop">종료</button></div>
-  <div class="dbg" id="dbg"></div>
+  <div class="ctl"><button id="pause">일시정지</button><button id="pocket">주머니</button><button id="stop" class="hold">길게 눌러 종료</button></div>
+  <div class="dbg dev" id="dbg"></div>
 </div>
 <div id="vig"></div>
+<div id="caughtFx" role="alert"><b>잡혔다</b><span id="caughtN"></span></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="live" class="sr" aria-live="polite" style="position:absolute;left:-9999px"></div>
 
 <div id="safety" style="display:none;position:fixed;inset:0;background:rgba(4,8,7,.96);z-index:120;align-items:center;justify-content:center;padding:24px">
   <div style="max-width:420px">
@@ -184,27 +222,29 @@
       <li>차도와 횡단보도에서는 게임보다 신호를 먼저 본다</li>
       <li>이어폰 음량은 차 소리가 들리는 수준으로 유지한다</li>
       <li>멈춰 서면 추격자도 멈춘다. 신호등에서 무리하지 않는다</li>
+      <li>갑자기 커지는 소리와 비명이 나온다. 심장 질환이 있거나 놀람에 약하면 쓰지 마라</li>
       <li>사고는 앱이 막아주지 않는다</li>
     </ul>
     <button class="big" id="safetyOk">알겠다</button>
   </div>
 </div>
 
-<div id="pocketCover" style="display:none;position:fixed;inset:0;background:#000;z-index:99;align-items:center;justify-content:center;color:#1d3a30;font:14px monospace">화면 꺼둠 · 탭하면 돌아온다</div>
+<div id="pocketCover" style="display:none;position:fixed;inset:0;background:#000;z-index:99;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#6b6862;font:14px/1.6 var(--body);text-align:center;touch-action:none">주머니 모드 · 계속 기록 중<br>전원 버튼으로 화면을 끄면 추격이 멈춘다<br><b style="color:#aaa69f">1초 길게 누르면 돌아온다</b></div>
 
 <div id="result" class="screen">
   <p class="sub" id="rSub" style="margin:4px 0 0;font-weight:700;letter-spacing:.1em"></p>
   <div class="hero-l" id="rLabel">결과</div>
   <div class="hero" id="rHero">-</div>
   <div class="vs" id="rVs"></div>
+  <div class="fun" id="rFun"></div>
   <div class="closest" id="rClose"></div>
   <div class="prog" id="rProg"></div>
   <div class="stats" id="rStats"></div>
   <div class="story" id="rStory"></div>
   <div id="rSets"></div>
-  <details><summary>이벤트 로그</summary><div class="log" id="rLog"></div></details>
-  <canvas id="shareCard" width="1080" height="1080"></canvas>
   <button class="big" id="share">결과 이미지 공유</button>
+  <canvas id="shareCard" width="1080" height="1080"></canvas>
+  <details class="dev"><summary>이벤트 로그</summary><div class="log" id="rLog"></div></details>
   <button class="ghost" id="again">다시</button>
   <button class="ghost" id="copy">결과 텍스트 복사</button>
 </div>
@@ -231,9 +271,13 @@ const EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) {
 // 아이폰·아이패드. 아이패드 사파리는 맥이라고 자칭하므로 터치 여부로 가린다
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const QS = new URLSearchParams(location.search);
+// 개발·검수 화면(소리 검수, 이벤트 로그, 디버그 줄)은 ?dev=1 에서만
+const DEV = QS.get('dev') === '1'; if (DEV) document.body.classList.add('devon');
+// 카카오톡·네이버·인스타 등 앱 안 브라우저. 위치·소리·설치가 자주 막힌다
+const INAPP = /KAKAOTALK|NAVER\(inapp|everytimeApp|Instagram|FBAN|FBAV|; wv\)|Line\//i.test(navigator.userAgent);
 const st = { src: 'gps', demoMs: Number(QS.get('demoMs')) || 100, wake: null, watchId: null, lastFix: null, timer: null, game: null, log: [], tickN: 0, manualPause: false,
   builder: null, replay: null, replayI: 0, gpsErr: null, fixCount: 0, hold: null, win: [], still: false, gpsReady: false, coarse: false, pocket: false };
-const DEF = { type: 'normal', distM: 5000, pace: 360, p0: 390, p1: 300, ipace: 270, setM: 400, sets: 6, restS: 90 };
+const DEF = { type: 'normal', distM: 3000, pace: 390, p0: 420, p1: 330, ipace: 300, setM: 400, sets: 5, restS: 90 };   // 처음 오는 사람도 끝까지 갈 수 있게
 let cfg = { ...DEF };
 let cfgPrev = false;   // 지난번 설정을 불러왔고 아직 안 바꿨다
 try { const c = localStorage.getItem('rw.cfg'); if (c) { cfg = { ...DEF, ...JSON.parse(c) }; cfgPrev = true; } } catch (e) { }
@@ -286,7 +330,7 @@ const KIND_INFO = {
 };
 /** 지난 기록 한 줄. 앱을 다시 켜면 첫 화면 맨 위에 */
 function drawLast() {
-  let r = null; try { const all = JSON.parse(localStorage.getItem('rw.runs') || '[]'); r = all[all.length - 1]; } catch (e) { }
+  let r = null; try { const all = JSON.parse(localStorage.getItem('rw.runs') || '[]').filter(x => x && x.result && x.result.moving > 0); r = all[all.length - 1]; } catch (e) { }
   const el = $('#last'); if (!r || !r.result) { el.style.display = 'none'; return; }
   const d = new Date(r.at), when = `${d.getMonth() + 1}월 ${d.getDate()}일`;
   el.innerHTML = `<span>지난 기록 · ${when}${r.src === 'demo' ? ' (데모)' : ''}</span><b>${KIND_KO[r.type] || ''} ${(r.result.dist / 1000).toFixed(2)}km · ${fmt(r.result.moving)} · ${r.result.title}</b>`;
@@ -440,7 +484,7 @@ function feedSamples(E, pick) {
   for (const it of SOUNDS_USED) {
     const id = it.id, cands = pick ? pick[id] : selOf(id);
     if (!cands) continue;
-    E.synth[id] = cands.includes('synth');
+    E.synth[id] = cands.includes('synth'); E.off[id] = !cands.length;
     for (const c of cands) for (const f of filesOf(id, [c])) jobs.push(getBytes(f).then(b => b && E.addSample(id, b.slice(0), c)));
   }
   return Promise.all(jobs);
@@ -475,14 +519,19 @@ function startGps() {
 }
 function stopGps() { if (st.watchId !== null) navigator.geolocation.clearWatch(st.watchId); st.watchId = null; }
 async function wakeLock() {
-  try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { st.wake = null; }); }
+  try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { st.wake = null; if (st.game && document.visibilityState === 'visible') setTimeout(wakeLock, 500); }); }
   catch (e) {
     log('wake lock 불가 ' + e.message);
     // 화면이 꺼지면 GPS와 소리가 멈춘다. 모르고 뛰면 기록이 통째로 날아간다. 주행마다 한 번 알린다
-    if (st.game && !st.wakeWarned) { st.wakeWarned = true; st.wakeWarnUntil = Date.now() + 10000; }
+    if (st.game && !st.wakeWarned && st.src === 'gps') { st.wakeWarned = true; st.wakeWarnUntil = Date.now() + 10000; }
   }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { audioWake(); if (st.game && !st.wake) wakeLock(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { st.hiddenAt = Date.now(); return; }
+  audioWake(); if (st.game && !st.wake) wakeLock();
+  if (st.game && st.hiddenAt && Date.now() - st.hiddenAt > 3000) st.gapNote = { s: Math.round((Date.now() - st.hiddenAt) / 1000), until: Date.now() + 8000 };
+  st.hiddenAt = 0;
+});
 // GPS 튐 억제. 정지 중 표류를 죽이고 실제 이동만 남긴다
 const GPSF = { DEAD_MIN_M: 5, DEAD_ACC_K: 1.4, DEAD_MAX_M: 10, MOVE_MS: 1.0, STILL_MS: 0.5, WIN_N: 12, STILL_SEP_M: 4.5 };
 /** 서 있는가? 1순위는 도플러 속도, 없으면 최근 창의 전반부·후반부 무게중심 이동량으로 판정 */
@@ -513,12 +562,16 @@ function trackAnchor(fix) {
 }
 /** 신호가 없으면 마지막 위치를 유지한다 */
 function fixToRow(t, fix) {
+  // 화면 잠금·터널 뒤 돌아오면 평활 상태를 새 위치로 다시 맞춘다. 안 그러면 돌아온 직후 몇 초간 내 거리가 멈춘 채 추격자만 다가온다
+  if (fix && st.prevFixAt && fix.at - st.prevFixAt > 3500 && st.builder) { st.builder.slat = NaN; st.builder.ignored = 0; st.hold = null; st.win = []; log('위치 공백 뒤 다시 맞춤'); }
+  if (fix) st.prevFixAt = fix.at;
   if (fix) trackAnchor(fix);
   const h = st.hold;
   if (!h) return null;                                    // 첫 위치 확보 전
   // 안드로이드 12+ '대략적 위치'만 허용하면 정확도가 수백 m다. 그 상태로는 거리를 못 잰다
   st.coarse = h.acc > 100;
   if (st.coarse && !st.gpsReady) return null;
+  if (!st.gpsReady && h.acc > GAME.C.GATE_ACC_M) return null;   // 30m 안이 될 때까지 출발하지 않는다. 출발하자마자 동결되지 않게
   const row = st.builder.push(t, h.lat, h.lon, h.acc);
   if (fix && fix.spd !== null) row.speedCms = Math.round(fix.spd * 100);   // 도플러 속도가 위치 차분보다 정확
   if (!fix || st.still) row.speedCms = 0;
@@ -528,14 +581,17 @@ function fixToRow(t, fix) {
 // ---------- 주행 ----------
 function log(s) { const t = st.game ? st.game.t : 0; st.log.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')} ${s}`); }
 // 다음 기척(휘파람·웃음) 시각(게임 초)
-const H = { lastLaugh: -999 };
+const H = { lastLaugh: -999, zone: 0, armed: true };
+let toastT = null;
+function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); $('#live').textContent = s; clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+function caughtFx(n) { const f = $('#caughtFx'); $('#caughtN').textContent = n + '번째 · 다시 뒤에서 온다'; f.style.display = 'flex'; setTimeout(() => { f.style.display = 'none'; }, 2200); }
 /** 게임 시계는 벽시계에서 온다. setInterval 횟수로 세면 화면이 꺼져 쓰로틀될 때 슬로모션이 된다 */
 function tick() {
   if (st.src === 'demo') { step(); return; }
   const due = Math.floor((Date.now() - st.t0) / 1000);
   let n = due - st.tickN;
   if (n <= 0) return;
-  if (n > 3) { log(`공백 ${n - 1}초 건너뜀`); st.tickN += n - 1; n = 1; }   // 앱이 멈춰 있던 구간. 상대만 달리게 두지 않는다
+  if (n > 3) { log(`공백 ${n - 1}초 건너뜀`); st.gapNote = { s: n - 1, until: Date.now() + 8000 }; st.tickN += n - 1; n = 1; }   // 앱이 멈춰 있던 구간. 상대만 달리게 두지 않는다
   for (let i = 0; i < n && st.game && !st.game.done; i++) step();
 }
 function step() {
@@ -546,8 +602,13 @@ function step() {
   else fix = st.lastFix && Date.now() - st.lastFix.at < 3500 ? st.lastFix : null;
   const row = fixToRow(t, fix);
   if (!row) { renderWait(fix); return; }
-  if (!st.gpsReady) { st.gpsReady = true; log('첫 위치 정확도 ' + Math.round(st.hold.acc) + 'm'); handle(g.ready(), g.snap()); }
-  const r = g.tick({ distCm: row.distCm, speedCms: row.speedCms, accM: row.accM, ok: !!fix }, st.manualPause);
+  if (!st.gpsReady) { st.gpsReady = true; st.waitAt = 0; log('첫 위치 정확도 ' + Math.round(st.hold.acc) + 'm'); handle(g.ready(), g.snap()); }
+  // 게임 거리는 도플러 속도를 쌓는다. 위치 평활을 거치면 내 질주가 3~6초 늦게 들린다. 도플러가 없으면(실내 데모, 일부 기기) 위치 거리
+  let inc = st.prevCm === null ? 0 : Math.max(0, row.distCm - st.prevCm) / 100;
+  if (fix && fix.spd !== null && st.src === 'gps') inc = st.still ? 0 : Math.min(fix.spd, 8);
+  st.prevCm = row.distCm;
+  if (fix && row.accM <= GAME.C.GATE_ACC_M) st.gameM += inc;
+  const r = g.tick({ distCm: Math.round(st.gameM * 100), speedCms: row.speedCms, accM: row.accM, ok: !!fix }, st.manualPause);
   handle(r.ev, r.snap);
   render(r.snap, fix);
   if (g.done) finish();
@@ -561,40 +622,63 @@ function handle(ev, snap) {
   for (const e of ev) {
     if (e.type !== 'count') log(e.type + (e.set ? ' ' + e.set : '') + (e.type === 'caught' ? ' ' + e.n : ''));
     if (!E) continue;
-    if (e.type === 'ready') { E.setGap(100); E.heartOn = true; E.run(); H.lastLaugh = -999; }
-    if (e.type === 'count') buzz(60);   // 소리 대신 진동으로 3, 2, 1
+    if (e.type === 'ready') { E.setGap(e.headM || GAME.C.HEAD_M); E.heartOn = true; E.run(); H.lastLaugh = -999; }   // 휘파람이 실제 자리(40m)에서 나게
+    if (e.type === 'count') { buzz(60); E.one('tick'); }   // 3, 2, 1. 진동 없는 아이폰도 알 수 있게 초침
     if (e.type === 'count' && e.n === GAME.C.COUNT_S) { log('소리 whistle 출발'); E.one('whistle', { chase: true, vol: E.CALL_VOL }); }
-    if (e.type === 'go') { buzz(300); E.stepsOn = true; }
+    if (e.type === 'go') { buzz(300); E.stepsOn = true; H.zone = 0; H.armed = true; }
     if (e.type === 'caught') {
-      const t = A.ctx.currentTime + 0.02; E.one('pounce', { at: t }); E.one('gotcha', { at: t + 0.6 }); E.holdUntil = t + 3; buzz([400, 100, 600]); flash();
+      const t = A.ctx.currentTime + 0.02; E.one('pounce', { at: t, vol: 0.55 }); E.one('gotcha', { at: t + 0.6, vol: 0.6 }); E.holdUntil = t + 3; buzz([400, 100, 600]); flash();
       E.one('whistle', { at: t + 3.4, chase: true, vol: E.CALL_VOL });   // 다시 뒤로 물러나 휘파람. 같은 사람이 다시 온다
+      caughtFx(e.n); H.zone = 0; H.armed = true;
     }
+    // 돌진을 버텼다(회피) / 10m 안까지 왔다가 벗어났다(아슬아슬). 쾌감은 바로 그 순간에 준다
+    if (e.type === 'dodge') { buzz([60, 40, 60, 40, 60]); toast('돌진을 버텼다'); log('회피'); }
+    if (e.type === 'surgeEnd' && e.near) { buzz([40, 30, 40]); toast('아슬아슬 ' + Math.max(0, Math.round(e.minGap)) + 'm'); }
+    // 따돌림: 발소리가 멀어지며 사라지고, 잠시 안전. 15초 뒤 다시 찾아낸다
+    if (e.type === 'escape') { E.stepsOn = false; E.surge = false; E.setGap(140); E.one('safe'); buzz([80, 60, 80, 60, 300]); toast('따돌렸다'); }
+    if (e.type === 'respawn') { E.setGap(e.gap); E.stepsOn = true; E.one('whistle', { chase: true, vol: E.CALL_VOL }); buzz([300, 120, 300]); toast('다시 찾아냈다'); H.armed = true; }
+    if (e.type === 'setEnd' && !e.last) { E.one('safe'); buzz([200, 100, 200]); }
+    if (e.type === 'restSoon' || e.type === 'setSoon') buzz([150, 120, 150]);
     if (e.type === 'rest') { E.stepsOn = false; E.surge = false; E.setGap(100); }
-    if (e.type === 'finish') { E.stepsOn = false; E.heartOn = false; E.stopLoops(); }
+    if (e.type === 'finish') { E.stepsOn = false; E.heartOn = false; E.stopLoops(); if (!e.quit) { E.one('door'); buzz([500, 150, 500]); } }
   }
   if (!E || !snap || snap.phase !== 'run') return;
   const gap = Math.max(0, snap.gap);
+  if (snap.gone) return;   // 나를 놓친 동안은 조용하다
   E.setGap(gap); E.surge = snap.surge;
-  // 박자는 천천히 따라간다. 돌진 때 갑자기 바뀌면 다른 사람이 끼어든 것처럼 들린다
-  E.spm += (E.cadence(snap.oppPace / (snap.surge ? GAME.C.SURGE_K : 1)) - E.spm) * 0.35;
+  // 박자는 추격자 실제 속도를 따라간다. 돌진 때 빨라지고 처질 때 느려진다. 너무 빨리 바꾸면 다른 사람이 끼어든 것처럼 들린다
+  E.spm += (E.cadence(1000 / Math.max(0.5, snap.oppV)) - E.spm) * 0.5;
   E.stepsOn = !snap.frozen;
+  // 거리 단계 진동(안드로이드). 20m 안에 들어오는 순간 접근 경고, 10m 안은 긴 진동. 35m 밖으로 나가야 다시 울린다
+  const z = gap < 10 ? 2 : gap < GAME.C.HOT_M ? 1 : 0;
+  if (z > H.zone && !snap.frozen) { if (z === 1 && H.armed) { E.one('close'); H.armed = false; } buzz(z === 2 ? [250] : [90, 60, 90]); }
+  if (gap > 35) H.armed = true;
+  H.zone = gap < 12 ? Math.max(z, Math.min(H.zone, 2)) : gap < 23 ? Math.min(Math.max(z, H.zone), 1) : 0;
   // 웃음: 돌진으로 25m 안까지 따라붙은 순간. 90초에 한 번까지
   if (snap.surge && gap < 25 && st.game.t - H.lastLaugh >= 90) { H.lastLaugh = st.game.t; log('소리 laugh 돌진 ' + Math.round(gap) + 'm'); E.one('laugh', { chase: true, vol: E.CALL_VOL }); }
 }
 function renderWait(fix) {
   $('#gapBig').textContent = 'GPS'; $('#gapBig').className = 'dim'; document.body.classList.remove('hot');
-  $('#gapSub').textContent = '위치 잡는 중';
+  $('#gapSub').textContent = '위치 잡는 중'; $('#barOpp').style.display = 'none';
   const b = $('#banner'); b.className = 'banner bad';
-  b.textContent = st.gpsErr ? 'GPS ' + st.gpsErr
+  if (!st.waitAt) st.waitAt = Date.now();
+  const waited = (Date.now() - st.waitAt) / 1000, denied = st.gpsErr && /권한|차단/.test(st.gpsErr);
+  b.textContent = denied ? '위치 권한이 꺼져 있다 · 설정 > 앱 > 브라우저(또는 러너웨이) > 권한 > 위치 > 앱 사용 중에만 허용'
+    : st.gpsErr ? 'GPS ' + st.gpsErr.replace(/ \(\d\)$/, '') + ' · 하늘이 보이는 곳으로'
     : st.coarse ? `정확도 ${Math.round(st.hold.acc)}m · 설정 > 앱 > Chrome > 권한 > 위치에서 '정확한 위치'를 켜라`
-    : '하늘이 보이는 곳에서 기다려라';
-  $('#dbg').textContent = (fix ? 'acc ' + fix.acc.toFixed(0) + 'm' : '신호 없음') + ' · 위치 대기';
+    : st.hold ? `정확도 ${Math.round(st.hold.acc)}m · 30m 안이 되면 출발한다`
+    : waited > 20 ? '실내라면 위치가 안 잡힌다 · 실내 데모로 먼저 들어 봐라' : '하늘이 보이는 곳에서 기다려라';
+  $('#waitBtns').style.display = st.src === 'gps' && (denied || st.gpsErr || waited > 20) ? 'flex' : 'none';
+  if (st.src === 'demo') { b.className = 'banner'; b.textContent = '실내 데모 · 녹화된 주행을 빠르게 돌린다'; }
+  $('#dbg').textContent = (fix ? 'acc ' + fix.acc.toFixed(0) + 'm' : '신호 없음') + ' · 위치 대기' + (st.gpsErr ? ' · ' + st.gpsErr : '');
 }
 function render(s, fix) {
   const big = $('#gapBig'), sub = $('#gapSub'), b = $('#banner');
   $('#rSet').textContent = s.sets > 1 ? `세트 ${s.set}/${s.sets} · ` : '';
   $('#rCaught').textContent = `잡힘 ${s.caught}`;
   $('#barMid').textContent = s.phase === 'run' ? `${(s.me / 1000).toFixed(2)} / ${(s.distM / 1000).toFixed(2)} km` : '';
+  $('#waitBtns').style.display = 'none';
+  $('#progFill').style.width = s.phase === 'run' ? Math.min(100, s.me / s.distM * 100) + '%' : '0%';
   $('#nDist').textContent = (s.dist / 1000).toFixed(2);
   $('#nTime').textContent = fmt(s.moving);
   $('#nPace').textContent = s.phase === 'run' ? paceFmt(s.myPace) : '-';
@@ -603,21 +687,32 @@ function render(s, fix) {
   if (s.phase === 'ready') { big.textContent = '준비'; big.className = 'dim'; sub.textContent = '뒤에서 뭔가 움직인다'; }
   else if (s.phase === 'count') { big.textContent = String(s.cd); big.className = ''; sub.textContent = s.set > 1 ? `${s.set}세트` : '출발 준비'; }
   else if (s.phase === 'rest') { big.textContent = fmt(s.rest); big.className = 'dim'; sub.textContent = `회복 · 다음 ${s.set}/${s.sets}세트`; }
+  else if (s.phase === 'run' && s.gone) {
+    big.textContent = '따돌림'; big.className = 'gone'; sub.textContent = `놓쳤다 · ${s.gone}초 뒤 다시 찾는다`; st.prevGap = null;
+  }
   else if (s.phase === 'run') {
     const g = Math.round(s.gap);
+    // 추세: 거리 구간이 아니라 지금 다가오는지 멀어지는지. 멀어지는 중에 '가까워진다'라고 하지 않는다
+    if (st.prevGap !== null && !s.frozen) st.rate = st.rate * 0.5 + (s.gap - st.prevGap) * 0.5;
+    st.prevGap = s.gap;
     big.textContent = Math.max(0, g) + 'm'; big.className = g < 20 ? 'behind' : g < 45 ? 'warn' : '';
-    sub.textContent = g < 20 ? '추격자가 바로 뒤에 있다' : g < 45 ? '추격자가 가까워진다' : '추격자가 뒤에';
+    sub.textContent = s.frozen ? '추격자도 멈췄다'
+      : g < 10 ? '바로 뒤다. 뛰어'
+      : s.surge && st.rate < -0.6 ? '돌진한다'
+      : st.rate < -0.25 ? '가까워진다'
+      : st.rate > 0.25 ? (g > 60 ? '떼어 내는 중 · 75m면 따돌린다' : '멀어진다')
+      : '뒤에 있다';
     hot = g < 20;
     vig = Math.pow(Math.max(0, Math.min(1, 1 - s.gap / 60)), 2);
   }
   $('#vig').style.opacity = vig.toFixed(2);
   document.body.classList.toggle('hot', hot);
-  const pct = (x) => Math.max(0, Math.min(100, x / s.distM * 100)) + '%';
-  $('#barMe').style.left = s.phase === 'run' ? pct(s.me) : '0%';
-  $('#barOpp').style.left = s.phase === 'run' ? pct(s.opp) : '0%';
-  $('#barOpp').style.display = s.phase === 'rest' ? 'none' : '';
+  // 추격 거리 막대: 오른쪽 끝이 나. 추격자는 80m 밖이면 왼쪽 끝에 붙는다
+  $('#barOpp').style.left = (s.phase === 'run' ? Math.max(0, Math.min(100, (1 - s.gap / 80) * 100)) : 0) + '%';
+  $('#barOpp').style.display = s.phase === 'run' && !s.gone ? '' : 'none';
   b.className = 'banner';
-  if (st.src === 'gps' && st.gpsErr) { b.className = 'banner bad'; b.textContent = 'GPS ' + st.gpsErr; }
+  if (st.src === 'gps' && st.gpsErr) { b.className = 'banner bad'; b.textContent = 'GPS ' + st.gpsErr.replace(/ \(\d\)$/, ''); }
+  else if (st.gapNote && Date.now() < st.gapNote.until) { b.className = 'banner bad'; b.textContent = `화면이 꺼져 ${st.gapNote.s}초 기록이 멈췄다 · 주머니 버튼을 써라`; }
   else if (Date.now() < (st.wakeWarnUntil || 0)) { b.className = 'banner bad'; b.textContent = IOS ? '화면이 꺼지면 멈춘다 · 설정 > 디스플레이 및 밝기 > 자동 잠금 > 안 함' : '화면이 꺼지면 멈춘다 · 화면 자동 꺼짐 시간을 늘려라'; }
   else if (s.phase === 'run' && s.lost) { b.className = 'banner bad'; b.textContent = 'GPS 약함 · 판정 동결 · 추격자도 멈춤'; }
   else if (s.manual) b.textContent = '일시정지 · 추격자도 멈춤';
@@ -627,15 +722,22 @@ function render(s, fix) {
 }
 function start() {
   audioInit(); const E = newEngine();
-  const p = GAME.plan(cfg);
+  // 주행마다 새 시드. 돌진 시점이 매번 다르다. 실내 데모는 녹화 길이(약 4.6km) 안에서 끝나게 4km까지만
+  const run = { ...cfg, seed: (Date.now() % 2147483647) || 1 };
+  if (st.src === 'demo') { if (run.type === 'interval') run.sets = Math.min(run.sets, Math.max(1, Math.floor(4000 / run.setM))); else run.distM = Math.min(run.distM, 4000); }
+  st.runCfg = run;
+  const p = GAME.plan(run);
   st.game = new GAME.Game(p); st.builder = new RW.TrackBuilder();
   st.tickN = 0; st.log = []; st.lastFix = null; st.manualPause = false; st.hold = null; st.win = []; st.still = false; st.gpsReady = false; st.coarse = false; st.pocket = false; st.wakeWarned = false; st.wakeWarnUntil = 0;
+  st.gameM = 0; st.prevCm = null; st.prevFixAt = null; st.prevGap = null; st.rate = 0; st.waitAt = 0; st.gapNote = null; st.hiddenAt = 0;
+  history.pushState({ rw: 'run' }, '');   // 뒤로가기 한 번에 주행이 날아가지 않게
   $('#pause').textContent = '일시정지';
   if (st.src === 'demo') { st.replay = REPLAYS.steady10; st.replayI = 0; } else startGps();
   wakeLock();
   $('#rMode').textContent = KIND_KO[cfg.type];
   renderWait(null); show('run');
-  log(`시작 ${cfg.type} ${JSON.stringify(p.sets[0])} ×${p.sets.length} ${st.src}`);
+  log(`시작 ${cfg.type} ${JSON.stringify(p.sets[0])} ×${p.sets.length} ${st.src} seed ${p.seed}`);
+  if (st.src === 'demo' && (run.distM !== cfg.distM || run.sets !== cfg.sets)) toast('실내 데모는 4km 안에서 돈다');
   // 고른 녹음이 다 들어간 뒤 시작(최대 4초). 깔리는 소리는 시작할 때 정해지므로
   const g = st.game;
   Promise.race([E.fed, new Promise(r => setTimeout(r, 4000))]).then(() => {
@@ -648,38 +750,51 @@ function finish() {
   clearInterval(st.timer); stopGps(); if (st.wake) { st.wake.release(); st.wake = null; }
   const g = st.game; if (!g) return;
   if (!g.done) handle(g.stop(), g.snap());
-  st.game = null; $('#vig').style.opacity = 0; document.body.classList.remove('hot');
+  st.game = null; $('#vig').style.opacity = 0; document.body.classList.remove('hot'); $('#pocketCover').style.display = 'none'; $('#caughtFx').style.display = 'none'; $('#toast').classList.remove('on');
   if (A.E) { const E = A.E; setTimeout(() => { if (A.E === E) E.halt(); }, 6000); }
-  showResult(g.summary());
+  const sm = g.summary();
+  // 출발도 못 하고 끝냈으면 기록을 남기지 않고 첫 화면으로
+  if (!sm.moving && !sm.results.length) { if (A.E) { A.E.halt(); A.E.stopLoops(); } home(); $('#slideHint').textContent = st.gpsReady ? '출발 전에 끝냈다. 기록은 남기지 않았다' : '위치를 못 잡아 시작하지 않았다. 기록은 남기지 않았다'; return; }
+  showResult(sm);
 }
 function showResult(s) {
   const inter = s.kind === 'interval', R = s.results;
   let title, hero, fail = false, story;
-  const myT = R.reduce((a, r) => a + r.myT, 0), dist = R.reduce((a, r) => a + r.distM, 0), closest = Math.max(0, Math.round(s.minGap || 0));
+  const myT = R.reduce((a, r) => a + r.myT, 0), dist = R.reduce((a, r) => a + r.distM, 0);
+  // 가장 가까이 온 거리: 잡힌 판은 0m라 의미가 없다. 버틴 돌진 가운데 가장 가까웠던 거리를 쓴다
+  const closest = Math.max(0, Math.round(s.closeCall !== null && s.closeCall !== undefined ? s.closeCall : (s.minGap || 0)));
+  const rc = st.runCfg || cfg;
   if (s.quit && !R.length) { title = '중단'; hero = fmt(s.moving); story = '끝까지 못 갔다.'; fail = true; }
   else {
     fail = s.caught > 0;
     title = s.quit ? '중단' : fail ? '잡혔다' : '탈출 성공';
-    hero = fail ? `잡힘 ${s.caught}회` : fmt(myT);
-    story = (fail ? `추격자한테 ${s.caught}번 잡혔다.` : '한 번도 안 잡혔다.') + ` 가장 가까이 온 건 ${closest}m.`;
+    hero = fail ? `${s.caught}회` : fmt(myT);
+    const bits = [];
+    if (s.escapes) bits.push(`${s.escapes}번 따돌렸다`);
+    if (s.dodges) bits.push(`돌진 ${s.dodges}번을 속도로 꺾었다`);
+    if (s.nearMiss) bits.push(`${s.nearMiss}번은 10m 안까지 왔다`);
+    story = (fail ? `추격자한테 ${s.caught}번 잡혔다.` : '한 번도 안 잡혔다.') + (bits.length ? ' ' + bits.join(', ') + '.' : '') + (s.survived ? ` 버틴 돌진 가운데 가장 가까웠던 건 ${closest}m.` : '');
   }
-  $('#rLabel').textContent = title; $('#rLabel').className = 'hero-l' + (fail ? ' fail' : '');
-  $('#rHero').textContent = hero;
+  $('#rLabel').textContent = fail && !(s.quit && !R.length) ? '잡혔다 · 잡힌 횟수' : title; $('#rLabel').className = 'hero-l' + (fail ? ' fail' : '');
+  // 숫자는 안톤, 한글 단위는 가석원. 안톤에는 한글이 없어 한 단어 안에서 굵기가 깨진다
+  $('#rHero').innerHTML = /회$/.test(hero) ? `${hero.slice(0, -1)}<span class="u">회</span>` : hero;
+  $('#rFun').innerHTML = (s.quit && !R.length) ? '' : [[s.escapes || 0, '따돌림'], [`${s.survived || 0}/${s.surges || 0}`, '버틴 돌진'], [s.nearMiss || 0, '아슬아슬']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('#rSub').textContent = `${KIND_KO[s.kind]} · ${st.src === 'gps' ? '실주행' : '실내 데모'}`;
   const avg = dist && myT ? myT / (dist / 1000) : (s.dist && s.moving ? s.moving / (s.dist / 1000) : 0);
-  const opp = s.kind === 'build' ? `${paceFmt(cfg.p0)}→${paceFmt(cfg.p1)}` : paceFmt(s.kind === 'interval' ? cfg.ipace : cfg.pace);
+  const opp = s.kind === 'build' ? `${paceFmt(rc.p0)}→${paceFmt(rc.p1)}` : paceFmt(s.kind === 'interval' ? rc.ipace : rc.pace);
   $('#rVs').innerHTML = `<div><b>${paceFmt(avg)}</b><span>나 평균 /km</span></div><div class="mid">VS</div><div><b>${opp}</b><span>추격자 /km</span></div>`;
-  $('#rClose').innerHTML = s.minGap === null ? '' : `<b>${closest}m</b>가장 가까이 온 거리`;
+  $('#rClose').innerHTML = s.minGap === null || (!s.survived && fail) ? '' : `<b>${closest}m</b>${s.survived ? '버틴 돌진 중 가장 가까이 온 거리' : '가장 가까이 온 거리'}`;
   $('#rStats').innerHTML = [[(s.dist / 1000).toFixed(2), 'KM'], [fmt(s.moving), '이동 시간'], [paceFmt(avg), '평균 /KM']].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   $('#rStory').textContent = story;
   $('#rSets').innerHTML = inter && R.length ? '<table><tr><th>세트</th><th>나</th><th>잡힘</th></tr>' +
     R.map(r => `<tr><td>${r.set}</td><td>${fmt(r.myT)}</td><td>${r.caught}</td></tr>`).join('') + '</table>' : '';
   $('#rLog').textContent = st.log.join('\n');
-  try { const all = JSON.parse(localStorage.getItem('rw.runs') || '[]'); all.push({ at: new Date().toISOString(), ...cfg, src: st.src, result: { title, hero, dist: s.dist, moving: s.moving, caught: s.caught, quit: !!s.quit } }); localStorage.setItem('rw.runs', JSON.stringify(all.slice(-200))); } catch (e) { }
+  try { const all = JSON.parse(localStorage.getItem('rw.runs') || '[]'); all.push({ at: new Date().toISOString(), ...cfg, src: st.src, result: { title, hero: fail ? '잡힘 ' + hero : hero, dist: s.dist, moving: s.moving, caught: s.caught, quit: !!s.quit, escapes: s.escapes || 0, nearMiss: s.nearMiss || 0, dodges: s.dodges || 0 } }); localStorage.setItem('rw.runs', JSON.stringify(all.slice(-200))); } catch (e) { }
   if (st.src === 'demo') { $('#rProg').innerHTML = '<div class="trend">실내 데모는 잡힌 횟수 비교에 넣지 않는다.</div>'; }
   else if (s.quit) { $('#rProg').innerHTML = '<div class="trend">중단한 기록은 잡힌 횟수 비교에서 뺀다.</div>'; }
   else drawProg($('#rProg'), cfg, true);
-  st.lastResult = { title, hero, fail, dist: s.dist, moving: s.moving, avg, opp, s };
+  st.lastResult = { title, hero, fail, dist: s.dist, moving: s.moving, avg, opp, s, closest };
+  history.replaceState({ rw: 'result' }, '');
   show('result'); drawShareCard();
   if (document.fonts) document.fonts.ready.then(drawShareCard);   // 글꼴이 늦게 오면 다시 그린다
 }
@@ -694,9 +809,14 @@ function drawShareCard() {
   g.fillStyle = DIM; g.font = '700 40px "Gothic A1", sans-serif';
   g.fillText(`${KIND_KO[r.s.kind]} · ${(r.dist / 1000).toFixed(2)} KM`, 80, 150);
   g.fillStyle = r.fail ? RED : W2; g.font = '120px "Gasoek One", "Black Han Sans", sans-serif'; g.fillText(r.title, 80, 300);
-  let fs = 300; g.font = `italic ${fs}px "Anton", Impact, sans-serif`;
-  while (fs > 120 && g.measureText(r.hero).width > W - 160) { fs -= 10; g.font = `italic ${fs}px "Anton", Impact, sans-serif`; }
-  g.fillStyle = W2; g.fillText(r.hero, 70, 610);
+  const unit = /회$/.test(r.hero) ? '회' : '', num = unit ? r.hero.slice(0, -1) : r.hero;
+  let fs = 300; const fit = () => { g.font = `italic ${fs}px "Anton", Impact, sans-serif`; const a = g.measureText(num).width; g.font = `${Math.round(fs * 0.5)}px "Gasoek One", sans-serif`; return a + (unit ? g.measureText(unit).width + 20 : 0); };
+  while (fs > 120 && fit() > W - 160) fs -= 10;
+  g.font = `italic ${fs}px "Anton", Impact, sans-serif`; g.fillStyle = W2; g.fillText(num, 70, 560);
+  if (unit) { const nw = g.measureText(num).width; g.font = `${Math.round(fs * 0.5)}px "Gasoek One", sans-serif`; g.fillText(unit, 70 + nw + 20, 560); }
+  if (!unit) { g.fillStyle = DIM; g.font = '700 30px "Gothic A1", sans-serif'; g.fillText('이동 시간', 80, 610); }
+  const s = r.s, line = [s.escapes ? `따돌림 ${s.escapes}` : '', s.nearMiss ? `아슬아슬 ${s.nearMiss}` : '', s.survived ? `최근접 ${r.closest}m` : ''].filter(Boolean).join(' · ');
+  if (line) { g.fillStyle = RED; g.font = '900 40px "Gothic A1", sans-serif'; g.fillText(line, 80, 660); }
   g.fillStyle = '#2a2a2a'; g.fillRect(80, 680, W - 160, 3);
   g.fillStyle = W2; g.font = '84px "Anton", Impact, sans-serif';
   g.fillText(paceFmt(r.avg), 80, 800); g.textAlign = 'right'; g.fillText(r.opp, W - 80, 800);
@@ -708,7 +828,7 @@ function drawShareCard() {
 }
 async function shareCard() {
   const c = $('#shareCard'), r = st.lastResult;
-  const text = r ? `러너웨이 ${r.title}. ${(r.dist / 1000).toFixed(2)}km ${fmt(r.moving)}` : '러너웨이';
+  const text = r ? `${r.opp} 추격자한테서 ${(r.dist / 1000).toFixed(2)}km 도망쳤다. ${r.fail ? `${r.s.caught}번 잡혔다` : '안 잡혔다'}${r.s.survived ? `, 가장 가까이 온 건 ${r.closest}m` : ''}. 너도 도망쳐 봐` : '러너웨이';
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   const file = blob ? new File([blob], 'runaway.png', { type: 'image/png' }) : null;
   try {
@@ -736,13 +856,42 @@ function go() { if (!safeSeen && st.src === 'gps') { $('#safety').style.display 
   knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
   knob.addEventListener('click', e => { if (e.detail === 0) go(); });   // 키보드·보조기기
 }
-$('#stop').addEventListener('click', finish);
+// 길게 눌러야 하는 버튼. 주머니 속 오작동으로 주행이 끝나지 않게. 키보드(엔터·스페이스)는 바로
+function holdBtn(el, ms, fn) {
+  let t = null;
+  const off = () => { clearTimeout(t); t = null; el.classList.remove('ing'); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('ing'); t = setTimeout(() => { off(); buzz(80); fn(); }, ms); });
+  el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
+  el.addEventListener('click', e => { if (e.detail === 0) fn(); });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdBtn($('#stop'), 1200, finish);
+// 뒤로가기: 주행 중에는 막고 안내, 결과·검수에서는 첫 화면으로
+window.addEventListener('popstate', () => {
+  if (st.game) { history.pushState({ rw: 'run' }, ''); toast('끝내려면 종료를 길게 눌러라'); return; }
+  if (document.querySelector('#result.on, #review.on')) { rvStop(); home(); }
+});
+$('#tryDemo').addEventListener('click', () => { st.src = 'demo'; segSet('#src', 'demo'); start(); });
+$('#toDemo').addEventListener('click', () => { finish(); st.src = 'demo'; segSet('#src', 'demo'); start(); });
+$('#gpsRetry').addEventListener('click', () => { stopGps(); st.gpsErr = null; st.waitAt = Date.now(); startGps(); });
+if (INAPP && !EMBEDDED) {
+  $('#inappWarn').style.display = 'block';
+  $('#openOut').addEventListener('click', () => {
+    const url = 'https://' + SHARE_URL + '/';
+    if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+    else if (/Android/i.test(navigator.userAgent)) location.href = 'intent://' + SHARE_URL + '/#Intent;scheme=https;package=com.android.chrome;end';
+    else { navigator.clipboard && navigator.clipboard.writeText(url); toast('주소를 복사했다 · 사파리에 붙여 넣어라'); }
+  });
+}
 $('#pause').addEventListener('click', e => { st.manualPause = !st.manualPause; e.target.textContent = st.manualPause ? '재개' : '일시정지'; });
 $('#share').addEventListener('click', shareCard);
 $('#again').addEventListener('click', home);
-$('#copy').addEventListener('click', () => { const t = $('#rLabel').textContent + ' ' + $('#rHero').textContent + '\n' + $('#rSub').textContent + '\n' + $('#rStory').textContent; navigator.clipboard && navigator.clipboard.writeText(t); });
+$('#copy').addEventListener('click', async () => {
+  const t = $('#rLabel').textContent + ' ' + $('#rHero').textContent + '\n' + $('#rSub').textContent + '\n' + $('#rStory').textContent + '\nhttps://' + SHARE_URL + '/';
+  try { await navigator.clipboard.writeText(t); toast('복사했다'); } catch (e) { toast('복사가 막혔다'); }
+});
 $('#pocket').addEventListener('click', () => { st.pocket = true; $('#pocketCover').style.display = 'flex'; });
-$('#pocketCover').addEventListener('click', () => { st.pocket = false; $('#pocketCover').style.display = 'none'; });
+holdBtn($('#pocketCover'), 1000, () => { st.pocket = false; $('#pocketCover').style.display = 'none'; });
 // 테스터가 화면만 찍어 보내도 원인이 남도록. 오류를 조용히 삼키지 않는다
 window.addEventListener('error', e => {
   const m = (e.message || '오류') + ' @' + (e.lineno || '?');
@@ -753,7 +902,7 @@ window.addEventListener('unhandledrejection', e => log('오류(비동기) ' + ((
 // 첫 실행 안전 고지
 let safeSeen = false;
 try { safeSeen = localStorage.getItem('safetyOk') === '1'; } catch (e) { }
-$('#safetyOk').addEventListener('click', () => { try { localStorage.setItem('safetyOk', '1'); } catch (e) { } $('#safety').style.display = 'none'; safeSeen = true; });
+$('#safetyOk').addEventListener('click', () => { try { localStorage.setItem('safetyOk', '1'); } catch (e) { } $('#safety').style.display = 'none'; safeSeen = true; start(); });   // 확인하면 바로 출발. 다시 밀게 하지 않는다
 // 끼워진 창에서 열렸으면 실주행이 안 된다. 앱이 고장난 줄 알게 두지 않는다
 if (EMBEDDED) {
   const url = 'https://' + SHARE_URL + '/';
