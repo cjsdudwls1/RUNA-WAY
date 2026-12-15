@@ -28,6 +28,7 @@ const SND = (() => {
     { id: 'ring', kind: 'one', dur: 2.4, name: '방울', when: '25m 밖일 때. 삐걱임 대신 가끔, 한쪽에서', desc: '저승사자 요령이 한 번 울린다' },
     { id: 'drag', kind: 'one', dur: 1.4, name: '발 끄는 소리', when: '25m 밖일 때. 삐걱임 대신 가끔, 한쪽에서', desc: '자갈 위로 발을 질질 끈다' },
     { id: 'whisper', kind: 'one', dur: 2.6, name: '속삭임', when: '25m 안일 때. 삐걱임 대신 35~80초마다 한 번, 귀 옆에서', desc: '숨 섞인 하아아. 말은 없다' },
+    { id: 'cue', kind: 'one', dur: 1.4, name: '상태 알림음', when: 'GPS 끊김·복귀, 멈춤·재개, 화면 꺼짐 경고. 공포 소리와 섞이지 않게 맑은 두 음', desc: '내려가는 두 음 = 멈춤·끊김, 올라가는 두 음 = 재개·복귀, 세 번 = 화면이 꺼지려 한다' },
     { id: 'safe', kind: 'one', dur: 5, name: '잠시 안전', when: '인터벌 세트 끝, 회복 시작. 발소리가 멎는다', desc: '낮은 단조 화음이 천천히 떴다 가라앉는다' },
     { id: 'door', kind: 'one', dur: 4, name: '탈출', when: '목표 거리 완주', desc: '문이 끼익 열리고 쾅 닫힌 뒤 걸쇠가 걸린다' },
   ];
@@ -68,7 +69,12 @@ const SND = (() => {
     }
     E.bgm = G(1, E.master);
     E.ui = G(1, E.master);
-    // 추격자 체인: 바로 뒤. 거리 = 크기 + 고음 + 반사음 비율 + 가까울 때 저음(근접 효과)
+    // 추격자 자리(입체 음향 좌표). 듣는 사람은 -z를 보고 +x가 오른쪽. 정확히 뒤(0,0,1)는 두 귀 차이가 0이라
+    // 머리 가운데에서 나고 앞뒤를 헷갈린다. 주행마다 왼쪽 뒤나 오른쪽 뒤 하나를 골라 비스듬히(약 150도) 둔다.
+    // 실주행은 앱이 내 궤적으로 실제 방향을 넘긴다(E.setDir). 모퉁이를 돌면 그쪽 옆에서 온다
+    E.side = R() < 0.5 ? -1 : 1;
+    E.dirX = 0.5 * E.side; E.dirZ = Math.sqrt(1 - 0.25);
+    // 추격자 체인: 뒤쪽. 거리 = 크기 + 고음 + 반사음 비율 + 가까울 때 저음(근접 효과), 멀 때 저음 빠짐
     // 셋을 같은 값으로 움직인다. 목소리(숨·휘파람·웃음), 왼발, 오른발. 입체 음향(HRTF)은 입력을 모노로 합치고
     // 위치가 바뀌면 약 50ms에 걸쳐 넘어가므로(발소리보다 길다) 발마다 체인을 따로 두고 그 발이 딛기 전에 옮겨 둔다
     function chain() {
@@ -78,12 +84,12 @@ const SND = (() => {
       if (typeof ctx.createPanner === 'function') {
         try {
           const p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0;
-          if (p.positionX) { p.positionX.value = 0; p.positionY.value = 0; p.positionZ.value = 1; c.pan = p; } else p.setPosition(0, 0, 1);   // 듣는 사람은 -z를 본다. +z = 바로 뒤
+          if (p.positionX) { p.positionX.value = E.dirX; p.positionY.value = 0; p.positionZ.value = E.dirZ; c.pan = p; } else p.setPosition(E.dirX, 0, E.dirZ);
           tail.connect(p); tail = p;
         } catch (e) { }
       }
       tail.connect(G(1.5, E.master));   // 리미터를 약하게 한 만큼 추격자 전체를 조금 올린다
-      c.verb = G(0.1, E.verb); c.gain.connect(c.verb);   // 직접음 뒤에서 나눈다. 반사음도 거리만큼 작아진다
+      c.verb = G(1.5, E.verb); c.gain.connect(c.verb);   // 직접음 뒤에서 나눈다. 반사음도 거리만큼 작아진다. 비율은 GAP.verb
       return c;
     }
     E.voice = chain(); E.feet = [chain(), chain()]; E.chaseIn = E.voice.in;
@@ -178,6 +184,11 @@ const SND = (() => {
       const o = O('square', 1150), bp = F('bandpass', 1150, 6), g = G(0); env(g.gain, t, 0.001, 0.5, 0.05); o.connect(bp); bp.connect(g); g.connect(dest); play(o, t, 0.06);
       const n = N(WHITE), hp = F('highpass', 2500), ng = G(0); env(ng.gain, t, 0.001, 0.35, 0.03); n.connect(hp); hp.connect(ng); ng.connect(dest); play(n, t, 0.04);
       const tail = G(0.35, E.verb); g.connect(tail);
+    };
+    /** 상태 알림음. v 1 올라가는 두 음(재개·GPS 복귀), -1 내려가는 두 음(멈춤·GPS 끊김), 2 같은 음 세 번(화면 꺼짐 경고) */
+    S.cue = (t, dest, v) => {
+      const seq = v === 2 ? [[988, 0], [988, 0.18], [988, 0.36]] : v === -1 ? [[784, 0], [523, 0.16]] : [[523, 0], [784, 0.16]];
+      for (const [f, dt] of seq) { const o = O('sine', f), g = G(0); env(g.gain, t + dt, 0.005, 0.32, 0.14); o.connect(g); g.connect(dest); play(o, t + dt, 0.16); }
     };
     S.bell = (t, dest) => {
       const base = 98;   // G2
@@ -294,7 +305,7 @@ const SND = (() => {
     /** 한 번 나는 소리. 녹음이 있으면 녹음, 없으면 합성. o.side/o.far를 주면 좌우 한쪽에서, o.chase면 추격자 자리(뒤, 거리 반영)에서 */
     E.one = (id, o) => {
       o = o || {}; const t = o.at !== undefined ? o.at : ctx.currentTime + 0.02;
-      const dest = o.dest || (o.chase ? E.chaseIn : o.side !== undefined ? sideOut(o.side, o.far || 0) : id === 'tick' ? E.ui : E.master);
+      const dest = o.dest || (o.chase ? E.chaseIn : o.side !== undefined ? sideOut(o.side, o.far || 0) : id === 'tick' || id === 'cue' ? E.ui : E.master);
       if (E.silent(id)) { if (id === 'caught') S.boom(t, dest); return; }
       if (E.pickRec(id) && playSample(id, t, dest, o.vol)) { if (id === 'caught') S.boom(t, dest); return; }   // 잡힘은 녹음 비명이어도 쾅은 같이
       if (S[id]) S[id](t, o.vol !== undefined ? G(o.vol, dest) : dest, o.v === undefined ? 1 : o.v);
@@ -341,12 +352,14 @@ const SND = (() => {
 
     // ---------- 거리 → 소리 ----------
     E.CALL_VOL = 1.4;   // 휘파람과 웃음은 발소리보다 조금 멀리 간다. 튀면 다른 사람처럼 들린다
-    const LV = {   // near 0(100m 밖) ~ 1(붙음)
-      chase: (n) => 0.015 + 0.985 * Math.pow(n, 2.4),
-      lp: (n) => 900 + 13000 * n * n,
-      verb: (n) => 0.06 + 0.34 * (1 - n),
-      low: (n) => 9 * clamp((n - 0.8) / 0.2, 0, 1),
-      drone: (n) => 0.12 + 0.3 * n,          // 깔리는 소리는 발소리를 덮으면 안 된다
+    // 미리듣기(검수 화면)의 거리 곡선. near 0(100m) ~ 1(붙음)을 m로 바꿔 실주행 곡선(GAP)을 그대로 쓴다. 미리듣기와 실주행이 같게 들린다
+    const dOf = (n) => 100 * (1 - clamp(n, 0, 1));
+    const LV = {
+      chase: (n) => GAP.gain(dOf(n)),
+      lp: (n) => GAP.lp(dOf(n)),
+      verb: (n) => GAP.verb(dOf(n)),
+      low: (n) => GAP.low(dOf(n)),
+      drone: (n) => 0.12 + 0.3 * n,          // 드론·불협 현은 검수 미리듣기 전용. 실주행에서는 깔지 않는다(발소리를 덮는다)
       tension: (n) => 0.25 * clamp((n - 0.55) / 0.45, 0, 1),
       bpm: (n) => 70 + 90 * Math.pow(n, 1.4),
       heart: (n) => 0.3 * Math.pow(clamp((n - 0.5) / 0.5, 0, 1), 1.2),   // 30m 밖(near 0.5 아래)은 안 들린다. 추격자 발소리를 덮지 않게 0.5 → 0.3
@@ -362,27 +375,54 @@ const SND = (() => {
       if (E.loops.tension) set(E.loops.tension.level, LV.tension(near));
     };
     /** 실주행용. 추격자까지 실제 거리(m)로 소리를 정한다. 거리감의 단서 넷
-     *  1) 크기: 1/r보다 조금 가파르게. 이어폰으로 40m와 30m가 구분돼야 한다
-     *  2) 공기 흡수: 멀수록 고음이 먼저 사라진다(먹먹한 쿵). 가까우면 사각거림까지
-     *  3) 반사음: 직접음에 비례해 작게. 멀수록 비율만 조금 커진다. 울림이 발소리를 덮지 않게
-     *  4) 근접: 5m 안에서 저음이 붙고(근접 효과) 좌우 발이 벌어진다
-     *  심장(near)은 60m 안에서 반응한다 */
+     *  1) 크기: 1/r보다 조금 가파르게. 60~75m(따돌리기 직전)는 8dB 더 빠진다. 떼어 내는 게 귀로 들린다
+     *  2) 공기 흡수: 멀수록 고음이 먼저 사라진다. 1.5kHz 밑으로는 안 깎는다(뒤꿈치 탁 소리가 남아야 내 발·심장과 구분된다)
+     *  3) 반사음 비율(DRR): 가까우면 마른 직접음, 멀수록 공간 너머의 울림. 직접음 대비 5m +14dB, 20m +9, 40m +5, 75m 0
+     *     (컨볼버 정규화 약 -15dB, 직접음 경로 1.5배를 넣어 계산). 예전(0.06~0.36)은 직접음보다 27~43dB 작아 안 들렸다
+     *  4) 저음: 5m 안은 근접 효과로 붙고, 10m 밖은 몸무게 쿵이 빠진다(먼 발소리가 내 발소리·심장과 같은 대역에서 섞이지 않게)
+     *  심장(near)은 30m 안에서 반응한다 */
     const GAP = {
-      gain: (d) => Math.pow(4 / (clamp(d, 0, 60) + 4), 1.3),                // 0m 1.0, 10m 0.20, 30m 0.07, 60m 0.03. 60m 밖은 크기 대신 먹먹함으로(아주 멀어도 들리긴 한다)
-      lp: (d) => clamp(16000 / (1 + Math.max(0, d) / 5), 900, 16000),      // 0m 16k, 10m 5.3k, 30m 2.3k, 60m 1.2k
-      verb: (d) => 0.06 + 0.3 * clamp(d / 60, 0, 1),
-      low: (d) => 9 * clamp(1 - d / 5, 0, 1),                              // dB
-      width: (d) => 0.05 + 0.75 * clamp(1 - d / 15, 0, 1),                 // 좌우 발 벌어짐(패너 x, 뒤 1m 기준. 0.8이면 약 40도)
+      gain: (d) => Math.pow(4 / (clamp(d, 0, 60) + 4), 1.3) * Math.pow(10, -8 / 20 * clamp((d - 60) / 15, 0, 1)),   // 0m 0dB, 10m -14, 30m -24, 60m -31, 75m -39
+      lp: (d) => clamp(16000 / (1 + Math.max(0, d) / 5), 1500, 16000),     // 0m 16k, 10m 5.3k, 30m 2.3k, 48m 밖 1.5k
+      verb: (d) => Math.pow(10, (2 + 17 * Math.pow(clamp(d / 75, 0, 1), 0.6)) / 20),   // 1.26(0m) ~ 8.9(75m)
+      low: (d) => 9 * clamp(1 - d / 5, 0, 1) - 6 * clamp((d - 10) / 30, 0, 1),        // dB. 0m +9, 10m 0, 40m 밖 -6
+      width: (d) => 0.03 + 0.27 * clamp(1 - d / 15, 0, 1),                 // 좌우 발 벌어짐(패너 x). 한 사람의 발 폭. 0.3이면 약 17도
     };
     E.GAP = GAP;
     const LVF = [LV.chase, LV.lp, LV.verb, LV.low], GAPF = [GAP.gain, GAP.lp, GAP.verb, GAP.low];
+    /** 거리 반영(실시간). 게임은 1초에 한 번 거리를 준다. 그대로 따라가면 10m 안에서 크기가 계단처럼 뛴다.
+     *  직전 두 값으로 속도를 재서, 다음 값이 올 때까지 예상 거리로 직선으로 잇는다. 잡힘·따돌림처럼 확 바뀌면 바로 옮긴다 */
     E.setGap = (d, at) => {
-      const t = at !== undefined ? at : ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.3);
+      const t = at !== undefined ? at : ctx.currentTime, pv = E.gapPrev;
+      const dt = pv ? t - pv.t : 0, jump = !pv || Math.abs(d - pv.d) > 25 || dt <= 0.02 || dt > 3;
+      E.gapPrev = { d, t };
       E.gapM = d; E.near = clamp(1 - d / 60, 0, 1);
-      eachChase(GAPF, (p, f) => set(p, f(d)));
-      // 정확히 뒤에서만 나면 귀는 앞뒤를 헷갈린다. 추격자가 좌우로 조금씩 흔들리며 온다. 발은 이 자리에서 좌우로 번갈아
-      E.sway = clamp((E.sway || 0) * 0.92 + (R() - 0.5) * 0.08, -0.35, 0.35);
-      if (E.voice.pan) set(E.voice.pan.positionX, E.sway);
+      if (jump) eachChase(GAPF, (p, f) => p.setTargetAtTime(f(d), t, 0.3));
+      else {
+        const v = clamp((d - pv.d) / dt, -8, 8), span = clamp(dt, 0.1, 1.2), dn = Math.max(0, d + v * span);
+        eachChase(GAPF, (p, f) => { if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(t); p.linearRampToValueAtTime(f(dn), t + span); } else p.setTargetAtTime(f(d), t, 0.3); });
+      }
+      E.applyDir(t);
+    };
+    /** 추격자 방향. x 오른쪽(+), z 뒤(+), 길이 1로 맞춘다. 앞쪽 반구는 쓰지 않는다(뒤에서 쫓아오는 사람. 앞에서 나면 앞뒤를 더 헷갈린다)
+     *  정확히 뒤(|x| 0.45 미만)는 주행마다 고른 쪽으로 비스듬히 민다. 머리 가운데에서 나지 않게 */
+    // GPS 흔들림으로 진행 방향이 매초 10~30도 흔들린다. 그대로 쓰면 직선에서 왼쪽 뒤와 오른쪽 뒤를 오가 두 사람처럼 들린다(12-15 러너 평가 P0)
+    //  - 입력을 지수 평활(0.3)하고, 쪽(E.side)은 반대쪽이 0.35 넘게 3번(약 3초) 이어질 때만 바꾼다
+    E.rawX = E.dirX; E.rawZ = E.dirZ; E.flipN = 0;
+    E.setDir = (x, z, at) => {
+      if (!isFinite(x) || !isFinite(z)) return;
+      if (z < 0.17) z = 0.17;
+      let m = Math.hypot(x, z) || 1;
+      E.rawX += (x / m - E.rawX) * 0.3; E.rawZ += (z / m - E.rawZ) * 0.3;
+      m = Math.hypot(E.rawX, E.rawZ) || 1; x = E.rawX / m; z = E.rawZ / m;
+      if (Math.sign(x) !== E.side && Math.abs(x) > 0.35) { if (++E.flipN >= 3) { E.side = -E.side; E.flipN = 0; } } else E.flipN = 0;
+      x = E.side * (Math.sign(x) === E.side ? Math.max(0.45, Math.abs(x)) : 0.45); z = Math.sqrt(1 - x * x);
+      E.dirX = x; E.dirZ = z; E.applyDir(at);
+    };
+    E.applyDir = (at) => {
+      const p = E.voice.pan; if (!p || !p.positionX) return;
+      const t = at !== undefined ? at : ctx.currentTime;
+      p.positionX.setTargetAtTime(E.dirX, t, 0.8); p.positionZ.setTargetAtTime(E.dirZ, t, 0.8);
     };
     /** 미리듣기용. t0~t1 동안 거리 곡선을 0.25초 간격 점으로 찍는다(직선 하나로 이으면 거리감이 틀린다) */
     function rampNear(t0, t1, nearAt) {
@@ -401,8 +441,10 @@ const SND = (() => {
           // 왼발 오른발. 패너가 있으면 그 발 체인을 딛기 0.15초 전에 옮겨 두고, 없으면 발마다 좌우 패너를
           const ft = E.feet[E.stepN % 2], w = (E.gapM !== undefined ? GAP.width(E.gapAt ? E.gapAt(t) : E.gapM) : 0.05 + 0.75 * clamp((n - 0.75) / 0.25, 0, 1)) * (E.stepN % 2 ? -1 : 1);
           let d = ft.in;
-          if (ft.pan) ft.pan.positionX.setValueAtTime(clamp((E.sway || 0) + w, -0.9, 0.9), Math.max(ctx.currentTime, t - 0.15));
-          else if (ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = clamp(w, -0.9, 0.9); sp.connect(ft.in); d = sp; }
+          // 발 체인은 목소리 패너처럼 천천히 따라간다(발마다 25%). 방향이 바뀌어도 발소리가 한 번에 건너뛰지 않게
+          E.footX = E.footX === undefined ? E.dirX : E.footX + (E.dirX - E.footX) * 0.25; const fz = Math.sqrt(Math.max(0, 1 - E.footX * E.footX));
+          if (ft.pan) { const at2 = Math.max(ctx.currentTime, t - 0.15); ft.pan.positionX.setValueAtTime(clamp(E.footX + w, -0.97, 0.97), at2); ft.pan.positionZ.setValueAtTime(fz, at2); }
+          else if (ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = clamp(E.footX * 0.6 + w, -0.9, 0.9); sp.connect(ft.in); d = sp; }
           // 실주행은 거리감을 체인이 다 낸다. 발마다 세기만 살짝. 한쪽 발이 조금 무겁다(한 사람의 버릇). 돌진 때는 세게
           const sv = (E.gapM !== undefined ? 0.9 + R() * 0.1 : 0.6 + 0.4 * n) * (E.stepN % 2 ? 1 : 0.9) * (E.surge ? 1.25 : 1);
           if (!E.silent('step') && !(E.pickRec('step') && playSample('step', t, d, sv))) S.step(t, d, sv);
@@ -411,7 +453,9 @@ const SND = (() => {
           const close = E.gapM !== undefined ? (E.gapAt ? E.gapAt(t) : E.gapM) < 40 : n > 0.5, per = 60 / E.spm;
           if (E.breath !== false && close && t >= E.breathAt && !E.silent('breath')) E.breathAt = t - 0.05 + ((E.pickRec('breath') && playSample('breath', t, E.chaseIn, E.surge ? 1.1 : 0.85)) || S.breath(t, E.chaseIn, (0.5 + 0.5 * n) * (E.surge ? 1.2 : 1), per));
         }
-        E.nextStep += (60 / E.spm) * (1 + (R() - 0.5) * 0.02);   // 달리는 사람의 박자는 고르다
+        // 달리는 사람의 박자는 고르다. 60m 밖(따돌리기 직전)은 박자가 흐트러진다. 지쳐서 처지는 게 귀로 들린다
+        const gN = E.gapM !== undefined ? (E.gapAt ? E.gapAt(E.nextStep) : E.gapM) : 0;
+        E.nextStep += (60 / E.spm) * (1 + (R() - 0.5) * (gN > 60 ? 0.14 : 0.02));
       }
       while (E.nextBeat < until) {
         const t = E.nextBeat, n = nearAt ? nearAt(t) : E.near;
@@ -423,8 +467,8 @@ const SND = (() => {
     /** 실시간 예약 루프 */
     E.run = () => { if (E.timer) return; E.timer = setInterval(() => E.pump(ctx.currentTime + 0.3), 60); };
     E.halt = () => { clearInterval(E.timer); E.timer = null; };
-    /** 페이스(초/km) → 발 박자(걸음/분). 6:00/km 약 165, 4:00/km 약 180 */
-    E.cadence = (paceS) => clamp(150 + (3600 / paceS - 8) * 4.5, 150, 190);
+    /** 페이스(초/km) → 발 박자(걸음/분). 6:00/km 약 171, 4:00/km 약 186 */
+    E.cadence = (paceS) => clamp(156 + (3600 / paceS - 8) * 4.5, 156, 196);   // 러너 본인 박자에서 약 6spm 비켜 둔다. 같은 박자면 내 발소리에 묻힌다
 
     // ---------- 미리듣기 ----------
     /** 검수 화면과 WAV 굽기가 같이 쓴다. 길이(초)를 돌려준다 */

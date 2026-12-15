@@ -7,9 +7,10 @@ import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'docs', 'app');
+const ROOT = fileURLToPath(new URL('../docs/app', import.meta.url));   // pathname은 윈도우에서 /C:/... 가 되어 404
 const SHOTS = process.env.QA_SHOTS || '';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };

@@ -20,14 +20,17 @@ const GAME = (() => {
     COUNT_S: 3,        // 3, 2, 1
     HEAD_M: 40,        // 출발 간격(m)
     RESPAWN_M: 55,     // 잡힌 뒤 다시 오는 거리(m). 숨 돌릴 틈
-    FOUND_M: 40,       // 따돌린 뒤 다시 찾아냈을 때 거리(m). 8초 뒤 돌진한다
-    QUICK_A_S: 8,      // 다시 찾아낸 뒤·회피 뒤 다음 돌진까지
+    FOUND_M: 40,       // 따돌린 뒤 다시 찾아냈을 때 거리(m). 55m로 늘리면 잘 반응하는 중급 주자의 20m 진입이 30분 12회 → 3회로 줄어 긴장이 꺼졌다(12-15 시뮬레이션)
+    FOUND_A_S: 8,      // 다시 찾아낸 뒤 돌진까지. 보상은 놓친 시간(LOST_S)으로 준다
+    QUICK_A_S: 8,      // 회피 뒤 다음 돌진까지
+    WARM_DR_MS: 0.25,  // 첫 사이클 처짐 상한(초속 m). 몸 푸는 1분 동안 40m에서 75m로 멀어져 공짜 따돌림이 나던 문제
     WARM_A_S: [45, 75],// 첫 돌진까지(일반런·빌드업). 몸 풀 시간
     PAUSE_K: 0.7, PAUSE_MAX_CMS: 170,   // 설정 속도의 70%(최대 초속 1.7m) 밑이면 걷기·정지
     WALK_CMS: 50,      // 걷기로 치는 도플러 속도. 이보다 느린 이동은 GPS 표류로 보고 버린다
     GRACE_S: 3,        // 다시 뛰기 시작한 뒤 추격자가 나보다 빨리 오지 않는 시간
     PAUSE_AFTER_S: 3,  // 3초 넘게 멈추면 자동 일시정지. 추격자도 멈춘다. 신호등에서 무리하지 않게
     GATE_ACC_M: 30,    // GPS 정확도가 이보다 나쁘면 판정 동결(추격자도 멈춘다)
+    GATE_BACK_M: 25,   // 동결 뒤 이보다 좋아져야 풀린다. 30m 경계에서 끊김·복귀가 매초 오가지 않게
     PACE_WIN_S: 15,    // 화면의 내 페이스 = 최근 15초 평균
     SET_SOON_S: 6,     // 인터벌: 회복이 6초 남으면 다음 세트 예고
     REST_SOON_S: 15,   // 인터벌: 회복이 15초 남으면 알림(회복이 25초 이상일 때만)
@@ -36,7 +39,7 @@ const GAME = (() => {
     SURGE_MAX_MS: 7.0, SURGE_MAX_K: 1.3, // 돌진 상한 max(초속 7m, 설정 속도 1.3배). 상한에 걸리면 돌진 폭을 줄이고 처짐도 덜 처져 평균을 지킨다
     SLOW_MIN_K: 0.45,  // 처질 때도 설정 속도의 45% 밑으로는 안 느려진다
     RB_M: 60, RB_K: 0.02, RB_MAX: 1.0,       // 고무줄: 60m 밖 1m당 초속 0.02m, 최대 1m/s
-    ESCAPE_M: 75, ESCAPE_HOLD_S: 3, LOST_S: 15,
+    ESCAPE_M: 75, ESCAPE_HOLD_S: 3, LOST_S: 20,   // 따돌리면 20초 쉰다(예전 15초)
     DODGE_K: 1.15, DODGE_TOL_MS: 0.03, DODGE_HOLD_S: 5,
     NEAR_M: 10,        // 아슬아슬 기준
     HOT_M: 20,         // 화면 전체가 빨강
@@ -77,11 +80,11 @@ const GAME = (() => {
     /** 새 사이클. 돌진 폭은 상한에 맞춰 줄이고, 처짐은 그 폭을 A+B초에 나눠 평균을 지킨다 */
     newCycle(base, quick, warm) {
       const R = this.R, pick = (a) => Math.round(a[0] + R() * (a[1] - a[0]));
-      const A = quick ? C.QUICK_A_S : warm ? pick(C.WARM_A_S) : pick(C.LULL1_S);
+      const A = quick === 'found' ? C.FOUND_A_S : quick ? C.QUICK_A_S : warm ? pick(C.WARM_A_S) : pick(C.LULL1_S);
       const S = pick(C.SURGE_S), B = C.LULL2_S;
       const want = (C.GAIN_M[0] + R() * (C.GAIN_M[1] - C.GAIN_M[0])) * this.k;
       const extra = Math.min(want / S, Math.max(0, Math.max(C.SURGE_MAX_MS, base * C.SURGE_MAX_K) - base));
-      const dr = Math.min(extra * S / (A + B), base * (1 - C.SLOW_MIN_K));
+      const dr = Math.min(extra * S / (A + B), base * (1 - C.SLOW_MIN_K), warm ? C.WARM_DR_MS : Infinity);
       this.cyc = { t: 0, A, S, B, extra: dr * (A + B) / S, dr, min: Infinity, end: false };
     }
     /** 사이클 안 위치 → 단계 */
@@ -93,6 +96,7 @@ const GAME = (() => {
       this.phase = 'run'; this.me0 = this.dist || 0; this.me = 0; this.setS = 0; this.setCaught = 0; this.adv = []; this.surge = false;
       this.k = setK(this.p, s); this.grace = 0;
       this.opp = -C.HEAD_M * this.k; this.gone = 0; this.farS = 0; this.dodgeS = 0; this.snapAt = null;
+      this.slow = 0; this.auto = false;   // 준비·카운트 동안 서 있던 시간이 쌓여 출발하자마자 '재개'가 울리던 문제
       this.newCycle(1000 / paceAt(s, 0), false, this.si === 0 && this.p.type !== 'interval');
       ev.push({ type: 'go', set: this.si + 1, sets: this.p.sets.length, headM: C.HEAD_M * this.k });
     }
@@ -100,7 +104,7 @@ const GAME = (() => {
     respawn(ev, why) {
       const g = (why === 'back' ? C.FOUND_M : C.RESPAWN_M) * this.k;
       this.opp = this.me - g; this.surge = false; this.farS = 0; this.dodgeS = 0; this.snapAt = null;
-      this.newCycle(1000 / paceAt(this.seg, Math.max(0, this.opp)), why === 'back');
+      this.newCycle(1000 / paceAt(this.seg, Math.max(0, this.opp)), why === 'back' ? 'found' : false);
       if (why === 'back') ev.push({ type: 'respawn', gap: g });
     }
     /** 1초에 한 번. row = { distCm, speedCms, accM, ok(위치 수신 중) }, manual = 사용자가 일시정지 버튼을 눌렀다 */
@@ -112,7 +116,7 @@ const GAME = (() => {
       const avg = this.spd.reduce((a, b) => a + b, 0) / this.spd.length;
       const pc = pauseCms(1000 / paceAt(this.seg, Math.max(0, this.opp)));
       this.slow = avg < pc ? this.slow + 1 : 0;
-      const auto = this.slow >= C.PAUSE_AFTER_S, lost = !row.ok || row.accM > C.GATE_ACC_M, run = this.phase === 'run';
+      const auto = this.slow >= C.PAUSE_AFTER_S, lost = !row.ok || row.accM > (this.lost ? C.GATE_BACK_M : C.GATE_ACC_M), run = this.phase === 'run';
       // 느려지기 시작한 순간(순간 속도 기준)의 거리. 자동 일시정지가 되면 이 거리로 되돌린다
       if (run && !this.auto && this.gone === 0) {
         if (sp < pc) { if (!this.snapAt) this.snapAt = { gap: this.me - this.opp }; }

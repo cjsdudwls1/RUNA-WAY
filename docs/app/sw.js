@@ -2,19 +2,24 @@
 // 첫 화면: 네트워크 우선(새 버전이 바로 반영). 4초 안에 안 오면 캐시. 시작 주소의 정상 응답만 캐시한다
 //   (예전에는 개인정보처리방침이나 404를 열면 그 응답이 첫 화면 캐시를 덮어써 오프라인에서 엉뚱한 페이지가 떴다)
 // 녹음: 캐시 우선. 녹음이 바뀔 때만 캐시 이름이 바뀐다. 앱만 고친 배포에 녹음을 다시 받지 않는다
-// 폰트 같은 외부 요청은 건드리지 않는다
-const CACHE = 'rw-26e049a08a', SND = 'rw-snd-2b86a08ebc';
+// 폰트(Google Fonts)는 한 번 받으면 캐시 우선. 신호가 약한 곳에서 출발해도 거리 숫자 글꼴이 바뀌지 않게. 그 밖의 외부 요청은 건드리지 않는다
+const CACHE = 'rw-96b07dd044', SND = 'rw-snd-2b86a08ebc', FONT = 'rw-font-1';
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const START = new URL('./', self.registration.scope).pathname;
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'])).catch(() => { }));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('rw-') && k !== CACHE && k !== SND).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('rw-') && k !== CACHE && k !== SND && k !== FONT).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
+  if (r.method === 'GET' && FONT_HOSTS.includes(u.hostname)) {
+    e.respondWith(caches.open(FONT).then(c => c.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; }))));
+    return;
+  }
   if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (r.mode === 'navigate') {
     const isStart = u.pathname === START || u.pathname === START + 'index.html';
