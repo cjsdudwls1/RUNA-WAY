@@ -44,7 +44,7 @@ async function open(cfg, opts = {}) {
   page.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text() + ' ' + ((m.location() || {}).url || ''))) errors.push(m.text()); });
   await page.route('**/fonts.googleapis.com/**', r => r.abort());
   await page.addInitScript(PROBE);
-  await page.addInitScript((c) => { localStorage.setItem('rw.cfg', JSON.stringify(c)); if (c.safe) localStorage.setItem('safetyOk', '1'); }, cfg || {});
+  await page.addInitScript((c) => { localStorage.setItem('rw.cfg', JSON.stringify(c)); if (c.safe) { localStorage.setItem('safetyOk', '1'); localStorage.setItem('rw.ear', '1'); } }, cfg || {});
   await page.goto(BASE + (opts.query || ''), { waitUntil: 'load' });
   return { ctx, page, errors };
 }
@@ -55,6 +55,11 @@ async function slide(page) {
   const k = await page.locator('#start').boundingBox(), t = await page.locator('#slide').boundingBox();
   await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await page.mouse.down();
   await page.mouse.move(t.x + t.width - 8, k.y + k.height / 2, { steps: 8 }); await page.mouse.up();
+}
+/** 길게 누르기. 주행 중 버튼은 짧게 누르면 듣지 않는다 */
+async function hold(page, sel, ms) {
+  const b = await page.locator(sel).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up();
 }
 const gpsRun = (caught, c) => ({ at: new Date().toISOString(), ...c, src: 'gps', result: { title: caught ? '잡혔다' : '탈출 성공', hero: '', dist: c.distM, moving: 1000, caught } });
 
@@ -87,14 +92,14 @@ async function demo(cfg, label) {
     check(n === { normal: 2, build: 3, interval: 4 }[k], `${k}: 설정 항목 ${n}개`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home_${k}.png`) });
   }
-  // 인터벌 페이스 +5초 → 4:35, 저장
+  // 인터벌 페이스 +5초 → 5:05, 저장
   check((await page.textContent('#kindDesc')).includes('질주'), '인터벌 설명');
   const before = await page.inputValue('#v_ipace');
   await page.locator('#params .stp').first().locator('button[data-d="1"]').dispatchEvent('pointerdown');
   await page.locator('#params .stp').first().locator('button[data-d="1"]').dispatchEvent('pointerup');
   const after = await page.inputValue('#v_ipace');
-  check(before === '4:30' && after === '4:35', `페이스 조절 ${before} → ${after}`);
-  check(JSON.parse(await page.evaluate(() => localStorage.getItem('rw.cfg'))).ipace === 275, '설정 저장');
+  check(before === '5:00' && after === '5:05', `페이스 조절 ${before} → ${after}`);
+  check(JSON.parse(await page.evaluate(() => localStorage.getItem('rw.cfg'))).ipace === 305, '설정 저장');
   check(!(await page.locator('#planSum, .chase, #gpsCard').count()), '요약 칸, 추격자 그림, GPS 카드 없음');
   // 숫자를 눌러 직접 입력
   for (const [key, typed, want] of [['ipace', '5.3', '5:30'], ['ipace', '447', '4:47'], ['setM', '1.2', '1200 m'], ['sets', '8', '8세트'], ['restS', '75', '1:15'], ['restS', '엉뚱', '1:15']]) {
@@ -130,7 +135,7 @@ async function demo(cfg, label) {
   await ctx.close();
 }
 
-// 2) 실내 데모. 데모 주행은 시속 10km(6:00/km)
+// 2) 실내 데모. 녹화를 목표 페이스 속도로 재생하고 돌진은 무작위라, 잡힐지·웃을지는 판마다 다르다
 const base = { safe: true, distM: 500, pace: 345, p0: 420, p1: 300, ipace: 330, setM: 100, sets: 2, restS: 15 };
 {
   const r = await demo({ ...base, type: 'normal' }, '일반런');
@@ -139,11 +144,11 @@ const base = { safe: true, distM: 500, pace: 345, p0: 420, p1: 300, ipace: 330, 
   check(/탈출 성공|잡혔다/.test(r.label), '결과: ' + r.label + ' ' + r.hero);
   const calls = r.log.match(/소리 \w+ \S+/g) || [];
   check(/소리 whistle 출발/.test(r.log) && !/소리 (growl|scream|roar)/.test(r.log), '휘파람은 추격 시작에 한 번: ' + calls.join(', '));
-  check(/surge/.test(r.log) && /소리 laugh 돌진/.test(r.log) && calls.filter(x => x.includes('laugh')).length <= 2, '웃음은 돌진 때만, 드물게: ' + calls.filter(x => x.includes('laugh')).length + '번');
+  check(/surge/.test(r.log) && calls.filter(x => x.includes('laugh')).every(x => x.includes('돌진')) && calls.filter(x => x.includes('laugh')).length <= 2, '웃음은 돌진 때만, 드물게: ' + calls.filter(x => x.includes('laugh')).length + '번');
 }
 {
-  const r = await demo({ ...base, type: 'build', p0: 330, p1: 240 }, '빌드업(빨라서 잡힘)');
-  check(r.label === '잡혔다' && r.log.includes('caught'), '느린 러너는 잡힌다: ' + r.hero);
+  const r = await demo({ ...base, type: 'build', p0: 330, p1: 240 }, '빌드업');
+  check(r.label.includes('잡혔다') === r.log.includes('caught') && /탈출 성공|잡혔다/.test(r.label), '결과가 잡힌 기록과 맞는다: ' + r.label + ' ' + r.hero);
 }
 {
   const r = await demo({ ...base, type: 'interval' }, '인터벌');
@@ -152,12 +157,12 @@ const base = { safe: true, distM: 500, pace: 345, p0: 420, p1: 300, ipace: 330, 
 
 // 3) 검수 화면: 소리마다 후보 목록, 후보 미리듣기, 고르기
 {
-  const { ctx, page, errors } = await open({});
+  const { ctx, page, errors } = await open({}, { query: '?dev=1' });
   await page.click('#setBox summary'); await page.click('#openReview');
   const n = await page.locator('#rvList .rvg').count(), want = 8;
   check(n === want, `검수: 소리 ${n}개`);
   const cands = await page.evaluate(() => Object.fromEntries(Object.entries(SOUND_INDEX).map(([k, v]) => [k, Object.keys(v).length])));
-  check(Object.keys(cands).length >= 15, `검수: 녹음 후보가 있는 소리 ${Object.keys(cands).length}개 ` + JSON.stringify(cands));
+  check(Object.keys(cands).length === 5, `검수: 녹음 후보가 있는 소리 ${Object.keys(cands).length}개 ` + JSON.stringify(cands));
   // 웃음: 후보 하나 미리듣기 → 녹음이 울린다
   const g = page.locator('.rvg[data-id=laugh]');
   await g.locator('summary').click();
@@ -207,17 +212,22 @@ const base = { safe: true, distM: 500, pace: 345, p0: 420, p1: 300, ipace: 330, 
   check(await page.isVisible('#home') && !(await page.isVisible('#safety')) && (await page.textContent('#slideHint')).includes('밀어야'), '출발 버튼 탭만으로는 출발 안 함(밀어야 출발)');
   await slide(page);
   check(await page.isVisible('#safety'), 'GPS 첫 출발: 안전 고지');
-  await page.click('#safetyOk'); await slide(page);
+  await page.click('#safetyOk');
+  check(await page.isVisible('#ear'), 'GPS 첫 출발: 이어폰 음량 맞추기');
+  await page.click('#earOk');
   let lat = 37.894;
   for (let i = 0; i < 16; i++) { lat += 0.000025; await ctx.setGeolocation({ latitude: lat, longitude: 127.2, accuracy: 6 }); await page.waitForTimeout(1000); }   // 초속 약 2.8m
   const s = await page.evaluate(() => ({ big: document.querySelector('#gapBig').textContent, sub: document.querySelector('#gapSub').textContent }));
-  check(/m$/.test(s.big) && s.sub.includes('추격자'), `GPS: 달리는 중 표시 ${s.big} ${s.sub}`);
+  check(/m$/.test(s.big) && /뒤에 있다|멀어진다|가까워진다|떼어 내는 중/.test(s.sub), `GPS: 달리는 중 표시 ${s.big} ${s.sub}`);
   const qa = await page.evaluate(() => window.__qa);
   check(qa.rec > 15 && qa.tts.length === 0, `GPS 실시간(준비 4초·카운트 3초 뒤 약 9초 주행, 추격자 40m 뒤라 심장 없음): 합성음 ${qa.osc}개(휘파람), 녹음 ${qa.rec}번(발소리), 말 ${qa.tts.length}`);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'run.png') });
-  await page.click('#pause');
-  check(await page.textContent('#pause') === '재개', '일시정지 버튼');
-  await page.click('#stop');
+  await page.waitForSelector('#pocketCover', { state: 'visible', timeout: 10000 }).catch(() => { });
+  check(await page.isVisible('#pocketCover'), '출발 8초 뒤 주머니 화면');
+  await hold(page, '#pocketCover', 1800);
+  await hold(page, '#pause', 900);
+  check(await page.textContent('#pause') === '길게 눌러 재개', '일시정지 버튼(길게)');
+  await hold(page, '#stop', 1500);
   check(await page.isVisible('#result') && (await page.textContent('#rLabel')).includes('중단'), 'GPS: 종료 → 중단 결과');
   await page.click('#again');
   check(await page.isVisible('#home'), '다시 → 첫 화면');
@@ -246,7 +256,7 @@ const base = { safe: true, distM: 500, pace: 345, p0: 420, p1: 300, ipace: 330, 
   await page.click('#prog [data-up="1"]');
   const cfg2 = JSON.parse(await page.evaluate(() => localStorage.getItem('rw.cfg')));
   check(cfg2.distM === 5500 && cfg2.pace === 350, '거리 늘리기 5 → 5.5 km');
-  await page.evaluate((rs) => localStorage.setItem('rw.runs', JSON.stringify(rs)), [gpsRun(2, { type: 'interval', ipace: 270, setM: 400, sets: 6, restS: 90 })]);
+  await page.evaluate((rs) => localStorage.setItem('rw.runs', JSON.stringify(rs)), [gpsRun(2, { type: 'interval', ipace: 300, setM: 400, sets: 5, restS: 90 })]);
   await page.click('#kind button[data-v="interval"]');
   check(await page.isVisible('#prog') && !(await page.isVisible('#prog .up')), '인터벌: 잡힌 기록 있으면 제안 없음');
   check(errors.length === 0, '점진적 과부하 오류 없음 ' + errors.join(' | '));
